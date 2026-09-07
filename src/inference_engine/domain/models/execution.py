@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
+from math import isfinite
 
 
 class AttemptOutcome(StrEnum):
@@ -72,8 +73,12 @@ class ProviderAttempt:
         )
         if any(value is not None and value < 0 for value in token_values):
             raise ValueError("token counts must be non-negative when present")
+        if self.calculated_cost_usd is not None and not isfinite(self.calculated_cost_usd):
+            raise ValueError("calculated_cost_usd must be finite when present")
         if self.calculated_cost_usd is not None and self.calculated_cost_usd < 0:
             raise ValueError("calculated_cost_usd must be non-negative when present")
+        if self.reported_cost_usd is not None and not isfinite(self.reported_cost_usd):
+            raise ValueError("reported_cost_usd must be finite when present")
         if self.reported_cost_usd is not None and self.reported_cost_usd < 0:
             raise ValueError("reported_cost_usd must be non-negative when present")
         if self.calculated_cost_usd is not None and self.reported_cost_usd is not None:

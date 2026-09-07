@@ -391,7 +391,7 @@ def _successful_final_attempt_cost(execution: RequestTrace) -> float | None:
         final_attempt = execution.provider_attempts[-1]
         if final_attempt.outcome != AttemptOutcome.SUCCEEDED or not final_attempt.cost_is_known:
             return None
-        return final_attempt.calculated_cost_usd
+        return final_attempt.cost_usd
     if (
         execution.provider_attempt_count == 1
         and execution.cost_evidence_complete

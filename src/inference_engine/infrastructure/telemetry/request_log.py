@@ -29,9 +29,10 @@ class RequestTrace:
     zero-cost execution. A locally rejected request with zero provider attempts may, however,
     carry complete zero-cost evidence.
 
-    `pricing_table_version` is a request-level compatibility field. Canonical pricing provenance
-    lives on each `ProviderAttempt`; request-level values such as ``unpriced``, ``not_charged``,
-    or ``mixed`` must not be interpreted as a pricing record identifier.
+    `pricing_table_version` is a request-level compatibility/summary field. Canonical monetary
+    provenance lives on each `ProviderAttempt`; request-level values such as ``unpriced``,
+    ``not_charged``, ``external_reported:<source>``, or ``mixed`` must not be interpreted as a
+    pricing-record identifier.
     """
 
     request_id: str
@@ -68,9 +69,7 @@ class RequestTrace:
 
             all_attempt_costs_known = all(attempt.cost_is_known for attempt in self.provider_attempts)
             if all_attempt_costs_known:
-                expected_cost = sum(
-                    attempt.calculated_cost_usd or 0.0 for attempt in self.provider_attempts
-                )
+                expected_cost = sum(attempt.cost_usd or 0.0 for attempt in self.provider_attempts)
                 if not self.cost_evidence_complete or self.estimated_cost_usd is None:
                     raise ValueError(
                         "complete provider-attempt cost evidence requires a total execution cost"
@@ -310,7 +309,7 @@ def _execution_cost_from_attempts(
 ) -> tuple[float | None, bool]:
     if attempts:
         if all(attempt.cost_is_known for attempt in attempts):
-            return sum(attempt.calculated_cost_usd or 0.0 for attempt in attempts), True
+            return sum(attempt.cost_usd or 0.0 for attempt in attempts), True
         return None, False
 
     if legacy_attempt_count == 1 and fallback_final_cost is not None:
@@ -321,7 +320,7 @@ def _execution_cost_from_attempts(
 
 
 def _request_pricing_context(attempts: tuple[ProviderAttempt, ...]) -> str:
-    """Summarize attempt-level pricing without fabricating a request-level pricing record."""
+    """Summarize attempt-level monetary origin without fabricating a pricing record."""
     if not attempts:
         return PRICING_TABLE_VERSION
 
@@ -332,13 +331,20 @@ def _request_pricing_context(attempts: tuple[ProviderAttempt, ...]) -> str:
             if attempt.pricing_table_version is not None
         }
     )
+    external_sources = sorted(
+        {attempt.cost_source for attempt in attempts if attempt.cost_source is not None}
+    )
     if all(attempt.cost_is_known for attempt in attempts):
-        if len(versions) == 1:
+        if not external_sources and len(versions) == 1:
             return versions[0]
+        if not versions and len(external_sources) == 1:
+            return f"external_reported:{external_sources[0]}"
         return "mixed"
-    if not versions:
+
+    contexts = [*versions, *(f"external:{source}" for source in external_sources)]
+    if not contexts:
         return "unpriced"
-    return "incomplete:" + ",".join(versions)
+    return "incomplete:" + ",".join(contexts)
 
 
 def _request_trace_from_dict(raw: dict[str, Any]) -> RequestTrace:
@@ -364,6 +370,10 @@ def _request_trace_from_dict(raw: dict[str, Any]) -> RequestTrace:
         raw["estimated_cost_usd"] = None
         if incomplete_attempt_evidence:
             raw["pricing_table_version"] = _request_pricing_context(attempts)
+    elif attempts:
+        raw["estimated_cost_usd"] = sum(attempt.cost_usd or 0.0 for attempt in attempts)
+        raw["cost_evidence_complete"] = True
+        raw["pricing_table_version"] = _request_pricing_context(attempts)
     elif "cost_evidence_complete" not in raw:
         raw["cost_evidence_complete"] = True
 
@@ -426,22 +436,45 @@ def _provider_attempt_from_dict(raw: dict[str, Any]) -> ProviderAttempt:
     pricing_observed_at = _optional_str(raw.get("pricing_observed_at"))
     pricing_source_url = _optional_str(raw.get("pricing_source_url"))
     calculated_cost_usd = _optional_float(raw.get("calculated_cost_usd"))
+    reported_cost_usd = _optional_float(raw.get("reported_cost_usd"))
+    cost_source = _optional_str(raw.get("cost_source"))
+    cost_source_record_id = _optional_str(raw.get("cost_source_record_id"))
 
-    if cost_evidence == CostEvidenceKind.CALCULATED_FROM_USAGE and any(
-        value is None
-        for value in (
-            pricing_table_version,
-            pricing_record_id,
-            pricing_observed_at,
-            pricing_source_url,
-        )
-    ):
+    pricing_provenance = (
+        pricing_table_version,
+        pricing_record_id,
+        pricing_observed_at,
+        pricing_source_url,
+    )
+    external_provenance = (cost_source, cost_source_record_id)
+    malformed_calculated = cost_evidence == CostEvidenceKind.CALCULATED_FROM_USAGE and (
+        calculated_cost_usd is None
+        or reported_cost_usd is not None
+        or any(value is None or not value.strip() for value in pricing_provenance)
+        or any(value is not None for value in external_provenance)
+    )
+    malformed_reported = cost_evidence == CostEvidenceKind.REPORTED_BY_EXECUTION_STACK and (
+        reported_cost_usd is None
+        or calculated_cost_usd is not None
+        or any(value is not None for value in pricing_provenance)
+        or any(value is None or not value.strip() for value in external_provenance)
+    )
+    malformed_unknown = cost_evidence == CostEvidenceKind.UNKNOWN and (
+        calculated_cost_usd is not None
+        or reported_cost_usd is not None
+        or any(value is not None for value in pricing_provenance)
+        or any(value is not None for value in external_provenance)
+    )
+    if malformed_calculated or malformed_reported or malformed_unknown:
         cost_evidence = CostEvidenceKind.UNKNOWN
         calculated_cost_usd = None
+        reported_cost_usd = None
         pricing_table_version = None
         pricing_record_id = None
         pricing_observed_at = None
         pricing_source_url = None
+        cost_source = None
+        cost_source_record_id = None
 
     return ProviderAttempt(
         attempt_index=int(raw["attempt_index"]),
@@ -454,11 +487,14 @@ def _provider_attempt_from_dict(raw: dict[str, Any]) -> ProviderAttempt:
         total_tokens=_optional_int(raw.get("total_tokens")),
         cached_tokens=_optional_int(raw.get("cached_tokens")),
         calculated_cost_usd=calculated_cost_usd,
+        reported_cost_usd=reported_cost_usd,
         cost_evidence=cost_evidence,
         pricing_table_version=pricing_table_version,
         pricing_record_id=pricing_record_id,
         pricing_observed_at=pricing_observed_at,
         pricing_source_url=pricing_source_url,
+        cost_source=cost_source,
+        cost_source_record_id=cost_source_record_id,
         error_type=_optional_str(raw.get("error_type")),
         status_code=_optional_int(raw.get("status_code")),
     )
