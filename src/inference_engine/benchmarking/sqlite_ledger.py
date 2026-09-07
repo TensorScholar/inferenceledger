@@ -4,6 +4,7 @@ import json
 import sqlite3
 from dataclasses import asdict, dataclass
 from datetime import date
+from math import isfinite
 from pathlib import Path
 from typing import Any
 
@@ -266,8 +267,8 @@ class SQLiteBenchmarkLedger:
             )
             _downgrade_ambiguous_legacy_costs(connection, "benchmark_traces")
             _downgrade_ambiguous_legacy_costs(connection, "benchmark_provider_usage")
-            _downgrade_legacy_attempt_provenance(connection, "benchmark_traces")
-            _downgrade_legacy_attempt_provenance(connection, "benchmark_provider_usage")
+            _normalize_stored_attempt_provenance(connection, "benchmark_traces")
+            _normalize_stored_attempt_provenance(connection, "benchmark_provider_usage")
             connection.execute(
                 """
                 INSERT OR REPLACE INTO ledger_metadata (key, value)
@@ -873,7 +874,7 @@ def _attempts_from_json(raw: str) -> tuple[ProviderAttempt, ...]:
 def _attempt_from_dict(raw: Any) -> ProviderAttempt:
     if not isinstance(raw, dict):
         raise ValueError("provider attempt must be an object")
-    normalized, _ = _normalize_attempt_pricing_provenance(raw)
+    normalized, _ = _normalize_attempt_cost_provenance(raw)
     return ProviderAttempt(
         attempt_index=int(normalized["attempt_index"]),
         provider=str(normalized["provider"]),
@@ -885,6 +886,7 @@ def _attempt_from_dict(raw: Any) -> ProviderAttempt:
         total_tokens=_optional_int(normalized.get("total_tokens")),
         cached_tokens=_optional_int(normalized.get("cached_tokens")),
         calculated_cost_usd=_optional_float(normalized.get("calculated_cost_usd")),
+        reported_cost_usd=_optional_float(normalized.get("reported_cost_usd")),
         cost_evidence=CostEvidenceKind(
             str(normalized.get("cost_evidence", CostEvidenceKind.UNKNOWN.value))
         ),
@@ -892,34 +894,74 @@ def _attempt_from_dict(raw: Any) -> ProviderAttempt:
         pricing_record_id=_optional_str(normalized.get("pricing_record_id")),
         pricing_observed_at=_optional_str(normalized.get("pricing_observed_at")),
         pricing_source_url=_optional_str(normalized.get("pricing_source_url")),
+        cost_source=_optional_str(normalized.get("cost_source")),
+        cost_source_record_id=_optional_str(normalized.get("cost_source_record_id")),
         error_type=_optional_str(normalized.get("error_type")),
         status_code=_optional_int(normalized.get("status_code")),
     )
 
 
-def _normalize_attempt_pricing_provenance(raw: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+def _normalize_attempt_cost_provenance(raw: dict[str, Any]) -> tuple[dict[str, Any], bool]:
     normalized = dict(raw)
-    cost_evidence = CostEvidenceKind(
-        str(normalized.get("cost_evidence", CostEvidenceKind.UNKNOWN.value))
-    )
-    if cost_evidence != CostEvidenceKind.CALCULATED_FROM_USAGE:
-        return normalized, False
+    try:
+        cost_evidence = CostEvidenceKind(
+            str(normalized.get("cost_evidence", CostEvidenceKind.UNKNOWN.value))
+        )
+    except ValueError:
+        cost_evidence = CostEvidenceKind.UNKNOWN
+        malformed_kind = True
+    else:
+        malformed_kind = False
 
-    required = (
-        normalized.get("pricing_table_version"),
-        normalized.get("pricing_record_id"),
-        normalized.get("pricing_observed_at"),
-        normalized.get("pricing_source_url"),
+    calculated_cost_usd = _optional_float(normalized.get("calculated_cost_usd"))
+    reported_cost_usd = _optional_float(normalized.get("reported_cost_usd"))
+    pricing_provenance = tuple(
+        _optional_str(normalized.get(field))
+        for field in (
+            "pricing_table_version",
+            "pricing_record_id",
+            "pricing_observed_at",
+            "pricing_source_url",
+        )
     )
-    if all(value is not None and str(value).strip() for value in required):
+    external_provenance = tuple(
+        _optional_str(normalized.get(field))
+        for field in ("cost_source", "cost_source_record_id")
+    )
+
+    malformed_calculated = cost_evidence == CostEvidenceKind.CALCULATED_FROM_USAGE and (
+        calculated_cost_usd is None
+        or not isfinite(calculated_cost_usd)
+        or reported_cost_usd is not None
+        or any(value is None or not value.strip() for value in pricing_provenance)
+        or any(value is not None for value in external_provenance)
+    )
+    malformed_reported = cost_evidence == CostEvidenceKind.REPORTED_BY_EXECUTION_STACK and (
+        reported_cost_usd is None
+        or not isfinite(reported_cost_usd)
+        or calculated_cost_usd is not None
+        or any(value is not None for value in pricing_provenance)
+        or any(value is None or not value.strip() for value in external_provenance)
+    )
+    malformed_unknown = cost_evidence == CostEvidenceKind.UNKNOWN and (
+        calculated_cost_usd is not None
+        or reported_cost_usd is not None
+        or any(value is not None for value in pricing_provenance)
+        or any(value is not None for value in external_provenance)
+    )
+    malformed = malformed_kind or malformed_calculated or malformed_reported or malformed_unknown
+    if not malformed:
         return normalized, False
 
     normalized["calculated_cost_usd"] = None
+    normalized["reported_cost_usd"] = None
     normalized["cost_evidence"] = CostEvidenceKind.UNKNOWN.value
     normalized["pricing_table_version"] = None
     normalized["pricing_record_id"] = None
     normalized["pricing_observed_at"] = None
     normalized["pricing_source_url"] = None
+    normalized["cost_source"] = None
+    normalized["cost_source_record_id"] = None
     return normalized, True
 
 
@@ -936,7 +978,7 @@ def _downgrade_ambiguous_legacy_costs(connection: sqlite3.Connection, table_name
     )
 
 
-def _downgrade_legacy_attempt_provenance(
+def _normalize_stored_attempt_provenance(
     connection: sqlite3.Connection,
     table_name: str,
 ) -> None:
@@ -953,7 +995,7 @@ def _downgrade_legacy_attempt_provenance(
         for raw_attempt in raw_attempts:
             if not isinstance(raw_attempt, dict):
                 raise ValueError(f"{table_name}.provider_attempts_json contains a non-object attempt")
-            normalized, attempt_changed = _normalize_attempt_pricing_provenance(raw_attempt)
+            normalized, attempt_changed = _normalize_attempt_cost_provenance(raw_attempt)
             normalized_attempts.append(normalized)
             changed = changed or attempt_changed
 

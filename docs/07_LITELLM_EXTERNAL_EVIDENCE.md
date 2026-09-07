@@ -29,9 +29,9 @@ The adapter targets LiteLLM `StandardLoggingPayload` as represented in the LiteL
 
 Reference implementation inspected:
 
-- https://github.com/BerriAI/litellm/blob/728d0953af94c29959232032c0646bf13f87cfaf/litellm/types/utils.py
+- https://github.com/BerriAI/litellm/blob/5f2b4d27d712847c0f4fef5333f24848983686f5/litellm/types/utils.py
 
-LiteLLM's own router tests also document that retries, failovers, and fallbacks of one request share one `litellm_call_id`. That call id is therefore the execution-chain boundary used by this adapter; `trace_id` alone is deliberately not sufficient because it can span multiple LLM calls.
+At the inspected LiteLLM default-branch head, `StandardLoggingPayload.trace_id` is documented as the correlation id spanning multiple LLM calls that belong to one overall request, including retry/fallback flows. `litellm_call_id` remains separate call metadata and is not assumed to remain stable across every attempt. The adapter therefore groups on one shared `trace_id`, then rejects structurally ambiguous traces rather than interpreting every trace as a simple retry chain.
 
 ## Monetary evidence semantics
 
@@ -81,14 +81,14 @@ These issues are not generalized into a claim that LiteLLM logging is unreliable
 The adapter currently requires:
 
 1. at least one StandardLoggingPayload;
-2. one non-empty `litellm_call_id` shared by all records in an imported execution;
-3. one shared non-empty `trace_id` for that call;
-4. unique source record ids;
-5. non-empty provider and model identity on every attempt;
-6. valid success/failure status;
-7. finite non-negative timing, token, and monetary values;
-8. `total_tokens >= prompt_tokens + completion_tokens`;
-9. chronological attempt indexing derived from observed timestamps, never inferred retry counters.
+2. one shared non-empty `trace_id` for the imported execution evidence;
+3. unique source record ids;
+4. non-empty provider and model identity on every attempt;
+5. valid success/failure status;
+6. finite non-negative timing, token, and monetary values;
+7. `total_tokens >= prompt_tokens + completion_tokens`;
+8. chronological attempt indexing derived from observed timestamps, never inferred retry counters;
+9. at most one terminal success, with no later records after that success.
 
 If these invariants do not hold, the importer rejects the evidence rather than manufacturing a chain.
 
@@ -109,7 +109,7 @@ After engineering validation, this adapter can support claims such as:
 - the observed execution path changed provider/model;
 - LiteLLM reported specific attempt-level costs with source record identity;
 - the complete observed chain had a reconstructable external-reported total when every attempt was cost-known;
-- retry/fallback amplification can be derived from the observed chain after reconciliation wiring is complete.
+- retry/fallback amplification can be derived from the observed chain using the canonical known attempt cost, including external-reported cost.
 
 ## Claims this integration cannot support yet
 
