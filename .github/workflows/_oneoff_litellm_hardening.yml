@@ -1,0 +1,53 @@
+name: One-off LiteLLM hardening
+
+on:
+  push:
+    branches:
+      - feature/litellm-standard-log-ingest
+
+permissions:
+  contents: write
+
+jobs:
+  apply-and-validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: feature/litellm-standard-log-ingest
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Apply hardening patch
+        run: python scripts/_oneoff_litellm_hardening.py
+
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+
+      - name: Ruff
+        run: python -m ruff check src tests
+
+      - name: Mypy
+        run: python -m mypy src
+
+      - name: Pytest
+        run: python -m pytest
+
+      - name: Commit validated changes
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm .github/workflows/_oneoff_litellm_hardening.yml scripts/_oneoff_litellm_hardening.py
+          git add src tests docs
+          git diff --cached --check
+          git commit -m "Complete LiteLLM external evidence ingestion"
+          git push origin HEAD:feature/litellm-standard-log-ingest
