@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from inference_engine.domain.models.execution import (
@@ -9,23 +11,21 @@ from inference_engine.domain.models.execution import (
 )
 
 
-def _reported_attempt(**overrides: object) -> ProviderAttempt:
-    values: dict[str, object] = {
-        "attempt_index": 1,
-        "provider": "external-provider",
-        "model": "external-model",
-        "outcome": AttemptOutcome.SUCCEEDED,
-        "latency_ms": 120,
-        "prompt_tokens": 100,
-        "completion_tokens": 20,
-        "total_tokens": 120,
-        "reported_cost_usd": 0.0012,
-        "cost_evidence": CostEvidenceKind.REPORTED_BY_EXECUTION_STACK,
-        "cost_source": "external_stack_standard_log",
-        "cost_source_record_id": "log-123",
-    }
-    values.update(overrides)
-    return ProviderAttempt(**values)  # type: ignore[arg-type]
+def _reported_attempt() -> ProviderAttempt:
+    return ProviderAttempt(
+        attempt_index=1,
+        provider="external-provider",
+        model="external-model",
+        outcome=AttemptOutcome.SUCCEEDED,
+        latency_ms=120,
+        prompt_tokens=100,
+        completion_tokens=20,
+        total_tokens=120,
+        reported_cost_usd=0.0012,
+        cost_evidence=CostEvidenceKind.REPORTED_BY_EXECUTION_STACK,
+        cost_source="external_stack_standard_log",
+        cost_source_record_id="log-123",
+    )
 
 
 def test_external_reported_cost_is_known_without_pricing_provenance() -> None:
@@ -41,26 +41,27 @@ def test_external_reported_cost_is_known_without_pricing_provenance() -> None:
 
 
 def test_external_reported_cost_requires_source_provenance() -> None:
+    attempt = _reported_attempt()
     with pytest.raises(ValueError, match="requires source and source record id"):
-        _reported_attempt(cost_source=None)
+        replace(attempt, cost_source=None)
 
     with pytest.raises(ValueError, match="requires source and source record id"):
-        _reported_attempt(cost_source_record_id="")
+        replace(attempt, cost_source_record_id="")
 
 
 def test_external_reported_cost_requires_an_amount() -> None:
     with pytest.raises(ValueError, match="requires reported_cost_usd"):
-        _reported_attempt(reported_cost_usd=None)
+        replace(_reported_attempt(), reported_cost_usd=None)
 
 
 def test_external_reported_cost_rejects_pricing_provenance() -> None:
     with pytest.raises(ValueError, match="must not carry pricing provenance"):
-        _reported_attempt(pricing_table_version="pricing-v1")
+        replace(_reported_attempt(), pricing_table_version="pricing-v1")
 
 
 def test_external_reported_cost_rejects_calculated_amount() -> None:
     with pytest.raises(ValueError, match="both calculated and reported cost"):
-        _reported_attempt(calculated_cost_usd=0.0012)
+        replace(_reported_attempt(), calculated_cost_usd=0.0012)
 
 
 def test_calculated_cost_rejects_external_source_provenance() -> None:
@@ -105,4 +106,4 @@ def test_unknown_cost_rejects_external_amount_and_provenance() -> None:
 
 def test_negative_external_reported_cost_is_rejected() -> None:
     with pytest.raises(ValueError, match="reported_cost_usd must be non-negative"):
-        _reported_attempt(reported_cost_usd=-0.01)
+        replace(_reported_attempt(), reported_cost_usd=-0.01)
