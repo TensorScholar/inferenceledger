@@ -13,7 +13,11 @@ from inference_engine.benchmarking.reconciliation import (
 )
 from inference_engine.benchmarking.sqlite_ledger import SQLiteBenchmarkLedger
 from inference_engine.domain.cost.pricing import PricingQuote
-from inference_engine.domain.models.execution import CostEvidenceKind, ProviderAttempt
+from inference_engine.domain.models.execution import (
+    AttemptOutcome,
+    CostEvidenceKind,
+    ProviderAttempt,
+)
 from inference_engine.infrastructure.importers.litellm import (
     LITELLM_STANDARD_LOGGING_SOURCE,
     import_litellm_standard_logging_chain,
@@ -236,10 +240,50 @@ def test_provider_attempt_rejects_non_finite_external_amount() -> None:
             attempt_index=1,
             provider="openai",
             model="model-a",
-            outcome="succeeded",  # type: ignore[arg-type]
+            outcome=AttemptOutcome.SUCCEEDED,
             latency_ms=1,
             reported_cost_usd=float("nan"),
             cost_evidence=CostEvidenceKind.REPORTED_BY_EXECUTION_STACK,
             cost_source="litellm",
             cost_source_record_id="record-1",
         )
+
+
+def test_sqlite_unknown_attempt_suppresses_stale_complete_aggregate(tmp_path) -> None:
+    trace = import_litellm_standard_logging_chain([_payload()])
+    path = tmp_path / "ledger.sqlite3"
+    ledger = SQLiteBenchmarkLedger(path)
+    _record(ledger, tmp_path, trace)
+
+    with sqlite3.connect(path) as connection:
+        raw_json = connection.execute(
+            "SELECT provider_attempts_json FROM benchmark_traces WHERE run_id = 'run-1'"
+        ).fetchone()[0]
+        attempts = json.loads(raw_json)
+        attempts[0]["reported_cost_usd"] = None
+        attempts[0]["cost_evidence"] = "unknown"
+        attempts[0]["cost_source"] = None
+        attempts[0]["cost_source_record_id"] = None
+        unknown_json = json.dumps(attempts, sort_keys=True)
+        for table in ("benchmark_traces", "benchmark_provider_usage"):
+            connection.execute(
+                f"""
+                UPDATE {table}
+                SET provider_attempts_json = ?, estimated_cost_usd = 0.0012,
+                    cost_evidence_complete = 1
+                WHERE run_id = 'run-1'
+                """,
+                (unknown_json,),
+            )
+
+    report = ledger.get_report("run-1")
+    restored = ledger.get_traces("run-1")[0]
+    usage = ledger.get_provider_usage("run-1")[0]
+
+    assert report.cost_evidence_complete is False
+    assert report.estimated_cost_usd is None
+    assert restored.cost_evidence_complete is False
+    assert restored.estimated_cost_usd is None
+    assert restored.provider_attempts[0].cost_evidence == CostEvidenceKind.UNKNOWN
+    assert usage.cost_evidence_complete is False
+    assert usage.estimated_cost_usd is None

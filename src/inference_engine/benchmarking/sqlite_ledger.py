@@ -932,6 +932,7 @@ def _normalize_attempt_cost_provenance(raw: dict[str, Any]) -> tuple[dict[str, A
     malformed_calculated = cost_evidence == CostEvidenceKind.CALCULATED_FROM_USAGE and (
         calculated_cost_usd is None
         or not isfinite(calculated_cost_usd)
+        or calculated_cost_usd < 0
         or reported_cost_usd is not None
         or any(value is None or not value.strip() for value in pricing_provenance)
         or any(value is not None for value in external_provenance)
@@ -939,6 +940,7 @@ def _normalize_attempt_cost_provenance(raw: dict[str, Any]) -> tuple[dict[str, A
     malformed_reported = cost_evidence == CostEvidenceKind.REPORTED_BY_EXECUTION_STACK and (
         reported_cost_usd is None
         or not isfinite(reported_cost_usd)
+        or reported_cost_usd < 0
         or calculated_cost_usd is not None
         or any(value is not None for value in pricing_provenance)
         or any(value is None or not value.strip() for value in external_provenance)
@@ -983,7 +985,8 @@ def _normalize_stored_attempt_provenance(
     table_name: str,
 ) -> None:
     rows = connection.execute(
-        f"SELECT rowid, provider_attempts_json FROM {table_name} WHERE provider_attempts_json != '[]'"
+        f"SELECT rowid, provider_attempts_json, estimated_cost_usd, cost_evidence_complete "
+        f"FROM {table_name} WHERE provider_attempts_json != '[]'"
     ).fetchall()
     for row in rows:
         raw_attempts = json.loads(str(row["provider_attempts_json"]))
@@ -999,7 +1002,17 @@ def _normalize_stored_attempt_provenance(
             normalized_attempts.append(normalized)
             changed = changed or attempt_changed
 
-        if changed:
+        any_unknown_cost = any(
+            CostEvidenceKind(
+                str(attempt.get("cost_evidence", CostEvidenceKind.UNKNOWN.value))
+            )
+            == CostEvidenceKind.UNKNOWN
+            for attempt in normalized_attempts
+        )
+        stale_complete_aggregate = any_unknown_cost and (
+            bool(row["cost_evidence_complete"]) or row["estimated_cost_usd"] is not None
+        )
+        if changed or stale_complete_aggregate:
             connection.execute(
                 f"""
                 UPDATE {table_name}

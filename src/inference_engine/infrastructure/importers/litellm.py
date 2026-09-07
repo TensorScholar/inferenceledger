@@ -69,6 +69,16 @@ def import_litellm_standard_logging_chain(
         raise LiteLLMImportError("LiteLLM record ids must be unique within one trace")
 
     ordered = sorted(records, key=lambda record: (record.start_time, record.end_time, record.record_id))
+    for previous, current in zip(ordered, ordered[1:], strict=False):
+        if current.start_time <= previous.start_time:
+            raise LiteLLMImportError(
+                "LiteLLM trace has ambiguous attempt ordering because multiple records share the same start time"
+            )
+        if current.start_time < previous.end_time:
+            raise LiteLLMImportError(
+                "LiteLLM trace contains overlapping LLM records and is not an unambiguous retry/fallback chain"
+            )
+
     successful = [record for record in ordered if record.outcome == AttemptOutcome.SUCCEEDED]
     if len(successful) > 1:
         raise LiteLLMImportError(

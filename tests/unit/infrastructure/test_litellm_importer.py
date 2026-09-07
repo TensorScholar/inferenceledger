@@ -317,3 +317,47 @@ def test_jsonl_reader_downgrades_malformed_external_provenance(tmp_path) -> None
     assert restored.estimated_cost_usd is None
     assert restored.provider_attempts[0].cost_evidence == CostEvidenceKind.UNKNOWN
     assert restored.provider_attempts[0].reported_cost_usd is None
+
+
+def test_temporally_ambiguous_or_overlapping_trace_is_rejected() -> None:
+    with pytest.raises(LiteLLMImportError, match="ambiguous attempt ordering"):
+        import_litellm_standard_logging_chain(
+            [
+                _payload(
+                    record_id="failed",
+                    call_id="call-a",
+                    status="failure",
+                    start_time=100.0,
+                    end_time=100.1,
+                    response_time=0.1,
+                ),
+                _payload(
+                    record_id="success",
+                    call_id="call-b",
+                    start_time=100.0,
+                    end_time=100.2,
+                    response_time=0.2,
+                ),
+            ]
+        )
+
+    with pytest.raises(LiteLLMImportError, match="overlapping LLM records"):
+        import_litellm_standard_logging_chain(
+            [
+                _payload(
+                    record_id="failed",
+                    call_id="call-a",
+                    status="failure",
+                    start_time=100.0,
+                    end_time=100.3,
+                    response_time=0.3,
+                ),
+                _payload(
+                    record_id="success",
+                    call_id="call-b",
+                    start_time=100.2,
+                    end_time=100.4,
+                    response_time=0.2,
+                ),
+            ]
+        )
