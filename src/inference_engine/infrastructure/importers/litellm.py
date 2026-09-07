@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from math import isfinite
 
 from ...domain.models.execution import (
@@ -103,7 +103,7 @@ def import_litellm_standard_logging_chain(
         cache_hit=final.cache_hit,
         error_type=error_type,
         error_message=error_message,
-        timestamp=datetime.fromtimestamp(final.end_time, tz=timezone.utc).isoformat(),
+        timestamp=datetime.fromtimestamp(final.end_time, tz=UTC).isoformat(),
         provider_attempt_count=len(attempts),
         provider_retry_count=max(len(attempts) - 1, 0),
         cost_evidence_complete=all_costs_known,
