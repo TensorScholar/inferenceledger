@@ -22,7 +22,6 @@ class LiteLLMImportError(ValueError):
 @dataclass(frozen=True)
 class _StandardLogRecord:
     record_id: str
-    call_id: str
     trace_id: str
     provider: str
     model: str
@@ -43,32 +42,43 @@ class _StandardLogRecord:
 def import_litellm_standard_logging_chain(
     payloads: Sequence[Mapping[str, object]],
 ) -> RequestTrace:
-    """Convert one LiteLLM call's StandardLoggingPayload records into canonical evidence.
+    """Convert one LiteLLM retry/fallback trace into canonical execution evidence.
 
-    Correlation is intentionally based on ``litellm_call_id`` rather than ``trace_id`` alone.
-    LiteLLM documents ``trace_id`` as a broader trace for multiple LLM calls, while router
-    retries/failovers/fallbacks of one request share one call id. Every payload remains a separate
-    ProviderAttempt so fallback/retry economics are not collapsed into the final response.
+    Correlation is intentionally based on ``trace_id``. LiteLLM's current standard logging
+    contract describes that field as the trace spanning multiple LLM calls and its integrations
+    use it for retry/fallback grouping. ``litellm_call_id`` is therefore not assumed to be stable
+    across attempts and is not used as the execution-chain key.
+
+    A trace with multiple successful LLM records is rejected because it is ambiguous whether the
+    trace represents one retry/fallback execution or a broader multi-call workflow. For a normal
+    fallback chain, zero or more failures may precede at most one terminal success.
 
     ``response_cost`` is treated as externally reported evidence, never as InferenceLedger
     pricing-reconstructed evidence. If LiteLLM supplies ``response_cost_failure_debug_info``, the
-    monetary amount is considered unknown even if a numeric response_cost is present.
+    monetary amount is considered unknown even if a numeric ``response_cost`` is present.
     """
     if not payloads:
         raise LiteLLMImportError("at least one LiteLLM StandardLoggingPayload is required")
 
     records = [_parse_record(payload) for payload in payloads]
-    call_ids = {record.call_id for record in records}
-    if len(call_ids) != 1:
-        raise LiteLLMImportError("all imported records must share one litellm_call_id")
     trace_ids = {record.trace_id for record in records}
     if len(trace_ids) != 1:
-        raise LiteLLMImportError("all records for one litellm_call_id must share one trace_id")
+        raise LiteLLMImportError("all imported records must share one LiteLLM trace_id")
     record_ids = [record.record_id for record in records]
     if len(record_ids) != len(set(record_ids)):
-        raise LiteLLMImportError("LiteLLM record ids must be unique within one call")
+        raise LiteLLMImportError("LiteLLM record ids must be unique within one trace")
 
     ordered = sorted(records, key=lambda record: (record.start_time, record.end_time, record.record_id))
+    successful = [record for record in ordered if record.outcome == AttemptOutcome.SUCCEEDED]
+    if len(successful) > 1:
+        raise LiteLLMImportError(
+            "LiteLLM trace contains multiple successful LLM records and is not an unambiguous retry/fallback chain"
+        )
+    if successful and successful[0] is not ordered[-1]:
+        raise LiteLLMImportError(
+            "LiteLLM trace contains records after a successful LLM attempt and is not an unambiguous retry/fallback chain"
+        )
+
     attempts = tuple(_provider_attempt(index, record) for index, record in enumerate(ordered, 1))
     final = ordered[-1]
 
@@ -91,7 +101,7 @@ def import_litellm_standard_logging_chain(
         error_message = final.error_message
 
     return RequestTrace(
-        request_id=final.call_id,
+        request_id=final.trace_id,
         provider=final.provider,
         model=final.model,
         latency_ms=request_latency_ms,
@@ -141,7 +151,6 @@ def _provider_attempt(index: int, record: _StandardLogRecord) -> ProviderAttempt
 
 def _parse_record(payload: Mapping[str, object]) -> _StandardLogRecord:
     record_id = _required_text(payload, "id")
-    call_id = _required_text(payload, "litellm_call_id")
     trace_id = _required_text(payload, "trace_id")
     provider = _required_text(payload, "custom_llm_provider")
     model = _required_text(payload, "model")
@@ -203,7 +212,6 @@ def _parse_record(payload: Mapping[str, object]) -> _StandardLogRecord:
 
     return _StandardLogRecord(
         record_id=record_id,
-        call_id=call_id,
         trace_id=trace_id,
         provider=provider,
         model=model,
