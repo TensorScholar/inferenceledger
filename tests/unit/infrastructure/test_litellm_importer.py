@@ -60,7 +60,7 @@ def _payload(
 def test_imports_successful_standard_log_as_external_reported_cost() -> None:
     trace = import_litellm_standard_logging_chain([_payload()])
 
-    assert trace.request_id == "call-1"
+    assert trace.request_id == "trace-1"
     assert trace.provider == "openai"
     assert trace.model == "gpt-4o-mini"
     assert trace.latency_ms == 200
@@ -83,6 +83,7 @@ def test_imports_successful_standard_log_as_external_reported_cost() -> None:
 def test_orders_fallback_attempts_by_observed_time_and_sums_reported_cost() -> None:
     failed = _payload(
         record_id="failed-leg",
+        call_id="call-a",
         provider="openai",
         model="model-a",
         status="failure",
@@ -101,6 +102,7 @@ def test_orders_fallback_attempts_by_observed_time_and_sums_reported_cost() -> N
     )
     succeeded = _payload(
         record_id="success-leg",
+        call_id="call-b",
         provider="anthropic",
         model="model-b",
         status="success",
@@ -115,6 +117,7 @@ def test_orders_fallback_attempts_by_observed_time_and_sums_reported_cost() -> N
 
     trace = import_litellm_standard_logging_chain([succeeded, failed])
 
+    assert trace.request_id == "trace-1"
     assert trace.provider == "anthropic"
     assert trace.model == "model-b"
     assert trace.latency_ms == 700
@@ -133,11 +136,13 @@ def test_orders_fallback_attempts_by_observed_time_and_sums_reported_cost() -> N
 def test_cost_tracking_failure_makes_entire_chain_cost_incomplete() -> None:
     failed_cost_leg = _payload(
         record_id="leg-1",
+        status="failure",
         response_cost=0.0,
         cost_failure_debug={"error_str": "unknown model pricing"},
     )
     final_leg = _payload(
         record_id="leg-2",
+        call_id="call-2",
         start_time=100.3,
         end_time=100.4,
         response_time=0.1,
@@ -184,13 +189,30 @@ def test_failed_terminal_attempt_preserves_failure_identity() -> None:
     assert trace.cost_evidence_complete is True
 
 
-def test_call_id_not_trace_id_is_execution_chain_boundary() -> None:
-    with pytest.raises(LiteLLMImportError, match="share one litellm_call_id"):
-        import_litellm_standard_logging_chain(
-            [_payload(record_id="a", call_id="call-a"), _payload(record_id="b", call_id="call-b")]
-        )
+def test_trace_id_is_execution_chain_boundary_even_when_call_ids_differ() -> None:
+    trace = import_litellm_standard_logging_chain(
+        [
+            _payload(
+                record_id="a",
+                call_id="call-a",
+                status="failure",
+                end_time=100.1,
+                response_time=0.1,
+            ),
+            _payload(
+                record_id="b",
+                call_id="call-b",
+                start_time=100.2,
+                end_time=100.3,
+                response_time=0.1,
+            ),
+        ]
+    )
 
-    with pytest.raises(LiteLLMImportError, match="share one trace_id"):
+    assert trace.request_id == "trace-1"
+    assert trace.provider_attempt_count == 2
+
+    with pytest.raises(LiteLLMImportError, match="share one LiteLLM trace_id"):
         import_litellm_standard_logging_chain(
             [
                 _payload(record_id="a", trace_id="trace-a"),
@@ -199,10 +221,44 @@ def test_call_id_not_trace_id_is_execution_chain_boundary() -> None:
         )
 
 
+def test_multiple_successes_or_post_success_records_are_rejected_as_ambiguous() -> None:
+    with pytest.raises(LiteLLMImportError, match="multiple successful"):
+        import_litellm_standard_logging_chain(
+            [
+                _payload(record_id="a", end_time=100.1, response_time=0.1),
+                _payload(
+                    record_id="b",
+                    call_id="call-b",
+                    start_time=100.2,
+                    end_time=100.3,
+                    response_time=0.1,
+                ),
+            ]
+        )
+
+    with pytest.raises(LiteLLMImportError, match="records after a successful"):
+        import_litellm_standard_logging_chain(
+            [
+                _payload(record_id="a", end_time=100.1, response_time=0.1),
+                _payload(
+                    record_id="b",
+                    call_id="call-b",
+                    status="failure",
+                    start_time=100.2,
+                    end_time=100.3,
+                    response_time=0.1,
+                ),
+            ]
+        )
+
+
 def test_duplicate_source_record_id_is_rejected() -> None:
     with pytest.raises(LiteLLMImportError, match="record ids must be unique"):
         import_litellm_standard_logging_chain(
-            [_payload(), _payload(start_time=101.0, end_time=101.2)]
+            [
+                _payload(status="failure"),
+                _payload(start_time=101.0, end_time=101.2),
+            ]
         )
 
 
