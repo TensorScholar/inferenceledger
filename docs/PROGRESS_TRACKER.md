@@ -5,8 +5,8 @@
 ## Current control state
 
 - **Overall project status:** IN_PROGRESS
-- **Current code-bearing main SHA:** `1803e61caf545b9b1b64ee5426191669d9f72848`
-- **Latest CI-verified main code SHA:** `9336c827c03c37a1a66107fd0d95d794153da2d8`
+- **Current code-bearing main SHA:** `616d3c69b1800aa45d3e1fd76f3e98c48f73105c`
+- **Latest CI-verified main code SHA:** `616d3c69b1800aa45d3e1fd76f3e98c48f73105c`
 - **Current active branch:** `main`
 - **Current PR:** `#17` — “Run CI on free self-hosted Mac runner” (MERGED)
 - **Current engineering phase:** Zero-cost self-hosted CI ENGINEERING_VERIFIED; resume real external evidence pilot
@@ -19,7 +19,7 @@
 
 | Dimension | Status | Planning estimate | Evidence level | Remaining work |
 | --- | --- | ---: | --- | --- |
-| Engineering core | ENGINEERING_VERIFIED | ~86% | PR #14 CI-verified; PR #15 independently local-validated; PR #17 current-head self-hosted gate passed | Complete post-merge main CI verification; later cleanup/release work |
+| Engineering core | ENGINEERING_VERIFIED | ~86% | PR #14 CI-verified; PR #15 independently local-validated; PR #17 current-head and post-merge self-hosted gates passed | Later cleanup/release work; external validation remains separate |
 | Evidence/economic correctness | ENGINEERING_VERIFIED | ~91% | Attempt provenance, canonical pricing, fail-closed persistence, reported-cost reconciliation | External provider/billing comparison |
 | Statistics/change decision | ENGINEERING_VERIFIED | ~90% | Paired evidence + non-compensatory gate | Sparse-binary/non-inferiority/tail research where justified |
 | External-stack validation | IN_PROGRESS | ~60% | LiteLLM ingestion semantics engineering-verified; no real telemetry yet | Real LiteLLM telemetry pilot |
