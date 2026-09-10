@@ -26,12 +26,14 @@ jobs:
           persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v3
+        run: |
+          python3.12 --version
+          python3.12 -c 'import sys; assert sys.version_info[:2] == (3, 12)'
         with:
           python-version: "3.12"
 
       - name: Create isolated environment
-        run: python -m venv .venv
+        run: python3.12 -m venv .venv
 
       - name: Install
         run: .venv/bin/python -m pip install -e ".[dev]"
