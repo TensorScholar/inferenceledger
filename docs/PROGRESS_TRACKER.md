@@ -11,7 +11,7 @@
 - **Current PR:** `#17` — “Run CI on free self-hosted Mac runner” (OPEN)
 - **Current engineering phase:** Execute repository-scoped self-hosted CI validation, then resume real external evidence pilot
 - **Latest material milestone:** PR #17 CI hardening is at `69ed1f02de6764f936323f230f5c08ba5a213acd` on top of `09b3a01e79efcf0512a6165c72ba64821f6a0f01`; the workflow was independently validated on macOS/Python 3.12.3 in an isolated `.venv` with Ruff PASS, mypy PASS, and pytest `208 passed, 1 skipped`. GitHub’s latest PR check was cancelled before executing steps because no repository self-hosted runner is registered.
-- **Local/GitHub code divergence:** `NONE / VERIFIED` for `main` at `2514692554b97bc13f3ab5d3b640e67b33539234`; PR branch `fix/self-hosted-ci` matches `origin/fix/self-hosted-ci` at `90a37da0f57d4dad4435de150ae919f1391b0e3b`
+- **Local/GitHub code divergence:** `NONE / VERIFIED` for `main` at `2514692554b97bc13f3ab5d3b640e67b33539234`; PR branch `fix/self-hosted-ci` matches its remote tracking branch, with later commits limited to tracker-state documentation
 - **Hosted CI state:** `BLOCKED / SUPERSEDED` — hosted runs #132 and #133 failed before runner assignment; PR #17’s latest check was cancelled without executing steps because the repository has zero registered self-hosted runners
 - **Next critical action:** register a repository-scoped macOS ARM64 self-hosted runner, then rerun PR #17 until its Ruff/mypy/pytest steps actually execute and pass; only after that acquire an unmodified real LiteLLM `StandardLoggingPayload` export and run the first source-to-ledger evidence audit
 
