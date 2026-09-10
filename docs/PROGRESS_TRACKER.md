@@ -9,17 +9,17 @@
 - **Latest CI-verified main code SHA:** `9336c827c03c37a1a66107fd0d95d794153da2d8`
 - **Current active branch:** `fix/self-hosted-ci`
 - **Current PR:** `#17` — “Run CI on free self-hosted Mac runner” (OPEN)
-- **Current engineering phase:** Execute repository-scoped self-hosted CI validation, then resume real external evidence pilot
-- **Latest material milestone:** Repository runner `inferenceledger-mac-m2` is ONLINE with labels `self-hosted`, `macOS`, and `ARM64`; PR #17 run #138 reached that runner and Checkout but **FACT:** action-based Python setup failed on the user-owned macOS host while creating `/Users/runner`, so no project validation step executed. Run #140 was rejected before job creation because an obsolete action `with` block remained after that action was removed; that workflow syntax defect is corrected. The workflow now verifies the runner-installed Python 3.12 directly and creates the isolated `.venv` from it; the workflow was independently validated on macOS/Python 3.12.3 with Ruff PASS, mypy PASS, and pytest `208 passed, 1 skipped`.
+- **Current engineering phase:** Complete post-merge self-hosted CI verification, then resume real external evidence pilot
+- **Latest material milestone:** Repository runner `inferenceledger-mac-m2` is ONLINE with labels `self-hosted`, `macOS`, and `ARM64`; **FACT:** PR #17 run #141/job `102899125383` executed on the current head `0b2ae9d663f5312707e1c85c08e5bbbcee72315d` and passed Checkout, runner-installed Python 3.12, isolated environment creation, install, Ruff, mypy, pytest, and cleanup. Ruff reported “All checks passed”, mypy reported no issues in 90 source files, and pytest reported `208 passed, 1 skipped`. Post-merge `main` execution remains pending.
 - **Local/GitHub code divergence:** `NONE / VERIFIED` for `main` at `2514692554b97bc13f3ab5d3b640e67b33539234`; PR branch `fix/self-hosted-ci` matches its remote tracking branch
 - **Hosted CI state:** `CONFIRMED QUOTA EXHAUSTION / SUPERSEDED` — the repository owner confirmed GitHub-hosted Actions quota exhaustion; hosted runs #132 and #133 failed before runner assignment. The self-hosted path is now available but its CI execution remains unverified.
-- **Next critical action:** rerun the current PR #17 head with the macOS-compatible Python setup action, verify every validation step executes and passes on the online self-hosted runner, then merge and prove the push-triggered main run; only after that acquire an unmodified real LiteLLM `StandardLoggingPayload` export and run the first source-to-ledger evidence audit
+- **Next critical action:** record the final PR-gate evidence, squash-merge PR #17, prove the push-triggered `main` run on the merged SHA, then update issue #16 and this tracker; only after that acquire an unmodified real LiteLLM `StandardLoggingPayload` export and run the first source-to-ledger evidence audit
 
 ## Readiness dimensions
 
 | Dimension | Status | Planning estimate | Evidence level | Remaining work |
 | --- | --- | ---: | --- | --- |
-| Engineering core | ENGINEERING_VERIFIED | ~86% | PR #14 CI-verified; PR #15 independently local-validated; current PR #17 self-hosted execution is not yet verified | Complete the real self-hosted CI gate; later cleanup/release work |
+| Engineering core | ENGINEERING_VERIFIED | ~86% | PR #14 CI-verified; PR #15 independently local-validated; PR #17 current-head self-hosted gate passed | Complete post-merge main CI verification; later cleanup/release work |
 | Evidence/economic correctness | ENGINEERING_VERIFIED | ~91% | Attempt provenance, canonical pricing, fail-closed persistence, reported-cost reconciliation | External provider/billing comparison |
 | Statistics/change decision | ENGINEERING_VERIFIED | ~90% | Paired evidence + non-compensatory gate | Sparse-binary/non-inferiority/tail research where justified |
 | External-stack validation | IN_PROGRESS | ~60% | LiteLLM ingestion semantics engineering-verified; no real telemetry yet | Real LiteLLM telemetry pilot |
@@ -43,7 +43,7 @@
 | LiteLLM StandardLoggingPayload ingestion | ENGINEERING_VERIFIED | 100% | Internal engineering only | PR #14 / `9336c827...` | No real telemetry/invoice evidence yet | Preserve adapter semantics during pilot |
 | Dev-toolchain Ruff reproducibility | ENGINEERING_VERIFIED | 100% | Independent macOS local validation; hosted CI unavailable before runner execution | PR #15 / `1803e61c...` | GitHub-hosted CI outage/entitlement issue is tracked separately | Preserve `ruff>=0.16.6,<1` floor |
 | GitHub-hosted CI execution | BLOCKED / SUPERSEDED | 0% | **FACT:** repository owner confirmed Actions quota exhaustion; runs #132/#133 failed before steps executed | issue #16; runs #132/#133 | Hosted execution is unavailable under the exhausted quota | Preserve historical failure evidence; use repository self-hosted CI |
-| Repository self-hosted CI execution | IN_PROGRESS | 0% | Runner `inferenceledger-mac-m2` is online with matching labels; **NOT YET VERIFIED** because run #138 failed in Python setup before project validation | PR #17 | Requires an actual current-head CI run and then a post-merge main run | Rerun with runner-installed Python 3.12; retain both green check evidences |
+| Repository self-hosted CI execution | IN_PROGRESS | 0% | **FACT:** PR #17 run #141 passed on runner `inferenceledger-mac-m2` with matching labels; post-merge main execution remains pending | PR #17 / run #141 | Requires the merged-SHA main CI run before end-to-end infrastructure verification | Merge, observe, and retain the main green check evidence |
 | Real LiteLLM telemetry pilot | BLOCKED | 0% | **INSUFFICIENT EVIDENCE / INCONCLUSIVE** | — | No real LiteLLM telemetry source or suitable connected LiteLLM telemetry integration is available in this chat | Acquire an unmodified/sanitized real payload export and run source-to-ledger audit |
 | Provider / invoice cost validation | NOT_STARTED | 0% | **INSUFFICIENT EVIDENCE / INCONCLUSIVE** | — | Requires raw provider/billing evidence | Compare reported/reconstructed/billed amounts |
 | Real migration experiment | NOT_STARTED | 0% | **INSUFFICIENT EVIDENCE / INCONCLUSIVE** | — | Requires versioned real workload | Produce first defensible change decision bundle |
@@ -52,11 +52,10 @@
 ## Current blockers / uncertainty
 
 1. **GitHub-hosted CI:** **FACT:** the repository owner confirmed Actions quota exhaustion. Runs #132 and #133 failed before any workflow step executed. The hosted path is superseded by the repository-scoped self-hosted runner. Tracked in issue #16.
-2. **Self-hosted Python setup:** **FACT:** PR #17 run #138 reached the registered runner and Checkout, then action-based Python setup failed attempting to create `/Users/runner`; Ruff, mypy, and pytest did not execute. Run #140 was a separate workflow-configuration failure before job creation due to the obsolete `with` block. The workflow now verifies and uses the runner-installed Python 3.12 directly, avoiding the hosted-tool-cache path.
-3. **Real telemetry:** the next external-validation milestone cannot proceed without actual LiteLLM `StandardLoggingPayload` evidence. Synthetic fixtures are not a substitute.
-4. **External validity:** engineering validation does not establish callback completeness or production behavior.
-5. **Invoice validity:** execution-stack-reported cost is not provider invoice evidence.
-6. **Commercial validity:** no real buyer/pilot evidence; commercial readiness remains **INSUFFICIENT EVIDENCE / INCONCLUSIVE**.
+2. **Real telemetry:** the next external-validation milestone cannot proceed without actual LiteLLM `StandardLoggingPayload` evidence. Synthetic fixtures are not a substitute.
+3. **External validity:** engineering validation does not establish callback completeness or production behavior.
+4. **Invoice validity:** execution-stack-reported cost is not provider invoice evidence.
+5. **Commercial validity:** no real buyer/pilot evidence; commercial readiness remains **INSUFFICIENT EVIDENCE / INCONCLUSIVE**.
 
 ## Product boundary guardrail
 
