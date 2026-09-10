@@ -7,13 +7,13 @@
 - **Overall project status:** IN_PROGRESS
 - **Current code-bearing main SHA:** `1803e61caf545b9b1b64ee5426191669d9f72848`
 - **Latest CI-verified main code SHA:** `9336c827c03c37a1a66107fd0d95d794153da2d8`
-- **Current active branch:** `main`
-- **Current PR:** `NONE` — PR #15 merged
-- **Current engineering phase:** Restore GitHub-hosted CI execution, then resume real external evidence pilot
-- **Latest material milestone:** PR #15 merged as `1803e61caf545b9b1b64ee5426191669d9f72848`; its one-line Ruff dependency-floor change was independently validated on macOS/Python 3.12.3 in an isolated `.venv` with Ruff PASS, mypy PASS, and pytest `208 passed, 1 skipped`
-- **Local/GitHub code divergence:** `NONE / VERIFIED` for code-bearing main `1803e61caf545b9b1b64ee5426191669d9f72848`; local `main` was clean and matched `origin/main` after fast-forward
-- **Hosted CI state:** `BLOCKED` — PR run #132 (initial + two retries) and main run #133 failed before runner assignment with no executed steps; tracked in issue #16
-- **Next critical action:** verify the `TensorScholar` account/repository GitHub Actions usage, payment method, budget/spending-limit, and failed-run annotation; restore an actually executing hosted CI run; then acquire an unmodified real LiteLLM `StandardLoggingPayload` export and run the first source-to-ledger evidence audit
+- **Current active branch:** `fix/self-hosted-ci`
+- **Current PR:** `#17` — “Run CI on free self-hosted Mac runner” (OPEN)
+- **Current engineering phase:** Execute repository-scoped self-hosted CI validation, then resume real external evidence pilot
+- **Latest material milestone:** PR #17 CI hardening is locally committed as `69ed1f02de6764f936323f230f5c08ba5a213acd` on top of `09b3a01e79efcf0512a6165c72ba64821f6a0f01`; the workflow was independently validated on macOS/Python 3.12.3 in an isolated `.venv` with Ruff PASS, mypy PASS, and pytest `208 passed, 1 skipped`. GitHub execution remains unverified because no repository self-hosted runner is registered.
+- **Local/GitHub code divergence:** `NONE / VERIFIED` for `main` at `2514692554b97bc13f3ab5d3b640e67b33539234`; PR branch `fix/self-hosted-ci` is one validated local commit ahead of `origin/fix/self-hosted-ci` and will be synchronized after final checks
+- **Hosted CI state:** `BLOCKED / SUPERSEDED` — hosted runs #132 and #133 failed before runner assignment; PR #17 run #135 was cancelled without executing steps because the repository has zero registered self-hosted runners
+- **Next critical action:** register a repository-scoped macOS ARM64 self-hosted runner, then rerun PR #17 until its Ruff/mypy/pytest steps actually execute and pass; only after that acquire an unmodified real LiteLLM `StandardLoggingPayload` export and run the first source-to-ledger evidence audit
 
 ## Readiness dimensions
 
@@ -43,6 +43,7 @@
 | LiteLLM StandardLoggingPayload ingestion | ENGINEERING_VERIFIED | 100% | Internal engineering only | PR #14 / `9336c827...` | No real telemetry/invoice evidence yet | Preserve adapter semantics during pilot |
 | Dev-toolchain Ruff reproducibility | ENGINEERING_VERIFIED | 100% | Independent macOS local validation; hosted CI unavailable before runner execution | PR #15 / `1803e61c...` | GitHub-hosted CI outage/entitlement issue is tracked separately | Preserve `ruff>=0.16.6,<1` floor |
 | GitHub-hosted CI execution | BLOCKED | 0% | Pre-run failure evidence only; exact account-side root cause unverified | issue #16; runs #132/#133 | Hosted runner never assigned; account/repo Actions entitlement/billing/quota/spending state requires verification | Verify Actions billing/usage controls and failed-run annotation; rerun until steps actually execute |
+| Repository self-hosted CI execution | BLOCKED | 0% | PR #17 check cancelled before execution; GitHub API reports zero registered runners | PR #17 / `69ed1f0...` | Repository-scoped macOS ARM64 runner requires one manual registration step | Register runner, rerun PR #17, and retain the resulting check evidence |
 | Real LiteLLM telemetry pilot | BLOCKED | 0% | **INSUFFICIENT EVIDENCE / INCONCLUSIVE** | — | No real LiteLLM telemetry source or suitable connected LiteLLM telemetry integration is available in this chat | Acquire an unmodified/sanitized real payload export and run source-to-ledger audit |
 | Provider / invoice cost validation | NOT_STARTED | 0% | **INSUFFICIENT EVIDENCE / INCONCLUSIVE** | — | Requires raw provider/billing evidence | Compare reported/reconstructed/billed amounts |
 | Real migration experiment | NOT_STARTED | 0% | **INSUFFICIENT EVIDENCE / INCONCLUSIVE** | — | Requires versioned real workload | Produce first defensible change decision bundle |
