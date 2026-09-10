@@ -33,6 +33,32 @@ Reference implementation inspected:
 
 At the inspected LiteLLM default-branch head, `StandardLoggingPayload.trace_id` is documented as the correlation id spanning multiple LLM calls that belong to one overall request, including retry/fallback flows. `litellm_call_id` remains separate call metadata and is not assumed to remain stable across every attempt. The adapter therefore groups on one shared `trace_id`, then rejects structurally ambiguous traces rather than interpreting every trace as a simple retry chain.
 
+## Real local runtime pilot
+
+**Pilot date:** 2026-09-10 UTC
+**Evidence class:** FACT — real LiteLLM execution-stack telemetry; not provider-invoice evidence
+
+LiteLLM `1.100.1` was installed only in an isolated environment outside the repository. Before capture, Ollama `0.34.0` was independently verified at `http://127.0.0.1:11434` with the installed `gemma3:270m` model (digest `e7d36fb2c3b3293cfe56d55889867a064b3a2b22e98335f2e6e8a387e081d6be`, GGUF, `268.10M`, `Q8_0`, Apple M2 / Metal). A real non-streaming LiteLLM completion used `model=ollama/gemma3:270m` and that endpoint. The response was not mocked, monkeypatched, fixture-backed, or manually constructed.
+
+The native LiteLLM `standard_logging_object` was captured from a `CustomLogger` callback before transformation. The raw source remains outside version control at `/private/tmp/inferenceledger-litellm-pilot/raw/standard_logging_payload.json`; its SHA-256 is `b59f39ede3ffd9e93305d4643bc04ae53dd6d7bc555157c01e7283a46df38506`. The committed [sanitized source](../benchmarks/reports/litellm-local-gemma3-270m-20260910-sanitized-source.json) redacts only prompt and response content while preserving evidence-bearing identifiers, status, provider/model, timing, usage, cost, cache, and error fields. The [pilot report](../benchmarks/reports/litellm-local-gemma3-270m-20260910.md) contains the complete source-to-ledger audit.
+
+The capture contained one successful record and one provider attempt:
+
+- `id=chatcmpl-e45e1979-01cf-489f-87e3-1da8c47a8c66`
+- `trace_id=509535a6-c09a-44f2-9a4c-1b6e0bf27437`
+- `litellm_call_id=7994f489-19f1-4cab-b195-ea8e6ec5e04f`
+- `custom_llm_provider=ollama`, `model=gemma3:270m`
+- 24 prompt, 7 completion, 31 total tokens
+- `response_time=0.5035700798034668` seconds
+- `response_cost=0.0`, with no `response_cost_failure_debug_info`
+- `cache_hit=null`
+
+The existing importer reconstructed one succeeded `ProviderAttempt`, preserved the native `cache_hit=null` state, and recorded the zero amount as `REPORTED_BY_EXECUTION_STACK` with source `litellm_standard_logging_payload`. JSONL and SQLite round-trips both matched the imported trace, including provider usage and unknown cache state. The cost report remained zero and complete for this one observed attempt, but that amount is a local LiteLLM execution-stack report, not a provider invoice or cloud-pricing validation.
+
+The real payload exposed one compatibility defect: the previous canonical cache field coerced LiteLLM `null` to `false`. The importer, JSONL model, SQLite schema migration, and regression tests now preserve unknown cache state as `null`. The separation of the LiteLLM model argument (`ollama/gemma3:270m`) into provider (`ollama`) and model (`gemma3:270m`) is intentional normalization. No route trace was executed, so reconciliation is correctly `MISSING_ROUTE` with no cost delta. No real retry/fallback chain arose; retry/fallback external validation remains **INSUFFICIENT EVIDENCE / INCONCLUSIVE**.
+
+This pilot supports only the narrow claim that one real local LiteLLM runtime payload can be captured and reconstructed by InferenceLedger. It does not establish callback completeness, streaming behavior, retry/fallback behavior, provider invoice equivalence, cloud-provider reliability, production readiness, commercial validity, or general statistical validity.
+
 ## Monetary evidence semantics
 
 `response_cost` is imported as:
