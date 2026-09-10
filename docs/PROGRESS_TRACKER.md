@@ -10,10 +10,10 @@
 - **Current active branch:** `fix/self-hosted-ci`
 - **Current PR:** `#17` — “Run CI on free self-hosted Mac runner” (OPEN)
 - **Current engineering phase:** Execute repository-scoped self-hosted CI validation, then resume real external evidence pilot
-- **Latest material milestone:** Repository runner `inferenceledger-mac-m2` is ONLINE with labels `self-hosted`, `macOS`, and `ARM64`; the current PR #17 workflow has not yet produced an executed self-hosted CI run. The workflow was independently validated on macOS/Python 3.12.3 in an isolated `.venv` with Ruff PASS, mypy PASS, and pytest `208 passed, 1 skipped`.
+- **Latest material milestone:** Repository runner `inferenceledger-mac-m2` is ONLINE with labels `self-hosted`, `macOS`, and `ARM64`; PR #17 run #138 reached that runner and Checkout but **FACT:** `actions/setup-python@v5` failed on the user-owned macOS host while creating `/Users/runner`, so no project validation step executed. The workflow was independently validated on macOS/Python 3.12.3 in an isolated `.venv` with Ruff PASS, mypy PASS, and pytest `208 passed, 1 skipped`.
 - **Local/GitHub code divergence:** `NONE / VERIFIED` for `main` at `2514692554b97bc13f3ab5d3b640e67b33539234`; PR branch `fix/self-hosted-ci` matches its remote tracking branch
 - **Hosted CI state:** `CONFIRMED QUOTA EXHAUSTION / SUPERSEDED` — the repository owner confirmed GitHub-hosted Actions quota exhaustion; hosted runs #132 and #133 failed before runner assignment. The self-hosted path is now available but its CI execution remains unverified.
-- **Next critical action:** push the non-skipped workflow/tracker update, verify the current PR #17 head executes and passes on the online self-hosted runner, then merge and prove the push-triggered main run; only after that acquire an unmodified real LiteLLM `StandardLoggingPayload` export and run the first source-to-ledger evidence audit
+- **Next critical action:** rerun the current PR #17 head with the macOS-compatible Python setup action, verify every validation step executes and passes on the online self-hosted runner, then merge and prove the push-triggered main run; only after that acquire an unmodified real LiteLLM `StandardLoggingPayload` export and run the first source-to-ledger evidence audit
 
 ## Readiness dimensions
 
@@ -43,7 +43,7 @@
 | LiteLLM StandardLoggingPayload ingestion | ENGINEERING_VERIFIED | 100% | Internal engineering only | PR #14 / `9336c827...` | No real telemetry/invoice evidence yet | Preserve adapter semantics during pilot |
 | Dev-toolchain Ruff reproducibility | ENGINEERING_VERIFIED | 100% | Independent macOS local validation; hosted CI unavailable before runner execution | PR #15 / `1803e61c...` | GitHub-hosted CI outage/entitlement issue is tracked separately | Preserve `ruff>=0.16.6,<1` floor |
 | GitHub-hosted CI execution | BLOCKED / SUPERSEDED | 0% | **FACT:** repository owner confirmed Actions quota exhaustion; runs #132/#133 failed before steps executed | issue #16; runs #132/#133 | Hosted execution is unavailable under the exhausted quota | Preserve historical failure evidence; use repository self-hosted CI |
-| Repository self-hosted CI execution | IN_PROGRESS | 0% | Runner `inferenceledger-mac-m2` is online with matching labels; **NOT YET VERIFIED** because no PR job step has executed | PR #17 | Requires an actual current-head CI run and then a post-merge main run | Push, observe, and retain both green check evidences |
+| Repository self-hosted CI execution | IN_PROGRESS | 0% | Runner `inferenceledger-mac-m2` is online with matching labels; **NOT YET VERIFIED** because run #138 failed in Python setup before project validation | PR #17 | Requires an actual current-head CI run and then a post-merge main run | Rerun after the macOS Python setup fix; retain both green check evidences |
 | Real LiteLLM telemetry pilot | BLOCKED | 0% | **INSUFFICIENT EVIDENCE / INCONCLUSIVE** | — | No real LiteLLM telemetry source or suitable connected LiteLLM telemetry integration is available in this chat | Acquire an unmodified/sanitized real payload export and run source-to-ledger audit |
 | Provider / invoice cost validation | NOT_STARTED | 0% | **INSUFFICIENT EVIDENCE / INCONCLUSIVE** | — | Requires raw provider/billing evidence | Compare reported/reconstructed/billed amounts |
 | Real migration experiment | NOT_STARTED | 0% | **INSUFFICIENT EVIDENCE / INCONCLUSIVE** | — | Requires versioned real workload | Produce first defensible change decision bundle |
@@ -52,10 +52,11 @@
 ## Current blockers / uncertainty
 
 1. **GitHub-hosted CI:** **FACT:** the repository owner confirmed Actions quota exhaustion. Runs #132 and #133 failed before any workflow step executed. The hosted path is superseded by the repository-scoped self-hosted runner. Tracked in issue #16.
-2. **Real telemetry:** the next external-validation milestone cannot proceed without actual LiteLLM `StandardLoggingPayload` evidence. Synthetic fixtures are not a substitute.
-3. **External validity:** engineering validation does not establish callback completeness or production behavior.
-4. **Invoice validity:** execution-stack-reported cost is not provider invoice evidence.
-5. **Commercial validity:** no real buyer/pilot evidence; commercial readiness remains **INSUFFICIENT EVIDENCE / INCONCLUSIVE**.
+2. **Self-hosted Python setup:** **FACT:** PR #17 run #138 reached the registered runner and Checkout, then `actions/setup-python@v5` failed attempting to create `/Users/runner`; Ruff, mypy, and pytest did not execute. The workflow uses `actions/setup-python@v3` for the compatibility rerun.
+3. **Real telemetry:** the next external-validation milestone cannot proceed without actual LiteLLM `StandardLoggingPayload` evidence. Synthetic fixtures are not a substitute.
+4. **External validity:** engineering validation does not establish callback completeness or production behavior.
+5. **Invoice validity:** execution-stack-reported cost is not provider invoice evidence.
+6. **Commercial validity:** no real buyer/pilot evidence; commercial readiness remains **INSUFFICIENT EVIDENCE / INCONCLUSIVE**.
 
 ## Product boundary guardrail
 
