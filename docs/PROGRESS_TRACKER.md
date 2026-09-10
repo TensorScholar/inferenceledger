@@ -10,16 +10,16 @@
 - **Current active branch:** `fix/self-hosted-ci`
 - **Current PR:** `#17` — “Run CI on free self-hosted Mac runner” (OPEN)
 - **Current engineering phase:** Execute repository-scoped self-hosted CI validation, then resume real external evidence pilot
-- **Latest material milestone:** PR #17 CI hardening is at `69ed1f02de6764f936323f230f5c08ba5a213acd` on top of `09b3a01e79efcf0512a6165c72ba64821f6a0f01`; the workflow was independently validated on macOS/Python 3.12.3 in an isolated `.venv` with Ruff PASS, mypy PASS, and pytest `208 passed, 1 skipped`. GitHub’s latest PR check was cancelled before executing steps because no repository self-hosted runner is registered.
-- **Local/GitHub code divergence:** `NONE / VERIFIED` for `main` at `2514692554b97bc13f3ab5d3b640e67b33539234`; PR branch `fix/self-hosted-ci` matches its remote tracking branch, with later commits limited to tracker-state documentation
-- **Hosted CI state:** `BLOCKED / SUPERSEDED` — hosted runs #132 and #133 failed before runner assignment; PR #17’s latest check was cancelled without executing steps because the repository has zero registered self-hosted runners
-- **Next critical action:** register a repository-scoped macOS ARM64 self-hosted runner, then rerun PR #17 until its Ruff/mypy/pytest steps actually execute and pass; only after that acquire an unmodified real LiteLLM `StandardLoggingPayload` export and run the first source-to-ledger evidence audit
+- **Latest material milestone:** Repository runner `inferenceledger-mac-m2` is ONLINE with labels `self-hosted`, `macOS`, and `ARM64`; the current PR #17 workflow has not yet produced an executed self-hosted CI run. The workflow was independently validated on macOS/Python 3.12.3 in an isolated `.venv` with Ruff PASS, mypy PASS, and pytest `208 passed, 1 skipped`.
+- **Local/GitHub code divergence:** `NONE / VERIFIED` for `main` at `2514692554b97bc13f3ab5d3b640e67b33539234`; PR branch `fix/self-hosted-ci` matches its remote tracking branch
+- **Hosted CI state:** `CONFIRMED QUOTA EXHAUSTION / SUPERSEDED` — the repository owner confirmed GitHub-hosted Actions quota exhaustion; hosted runs #132 and #133 failed before runner assignment. The self-hosted path is now available but its CI execution remains unverified.
+- **Next critical action:** push the non-skipped workflow/tracker update, verify the current PR #17 head executes and passes on the online self-hosted runner, then merge and prove the push-triggered main run; only after that acquire an unmodified real LiteLLM `StandardLoggingPayload` export and run the first source-to-ledger evidence audit
 
 ## Readiness dimensions
 
 | Dimension | Status | Planning estimate | Evidence level | Remaining work |
 | --- | --- | ---: | --- | --- |
-| Engineering core | ENGINEERING_VERIFIED | ~86% | PR #14 CI-verified; PR #15 independently local-validated; hosted CI currently externally blocked | Restore hosted CI; later cleanup/release work |
+| Engineering core | ENGINEERING_VERIFIED | ~86% | PR #14 CI-verified; PR #15 independently local-validated; current PR #17 self-hosted execution is not yet verified | Complete the real self-hosted CI gate; later cleanup/release work |
 | Evidence/economic correctness | ENGINEERING_VERIFIED | ~91% | Attempt provenance, canonical pricing, fail-closed persistence, reported-cost reconciliation | External provider/billing comparison |
 | Statistics/change decision | ENGINEERING_VERIFIED | ~90% | Paired evidence + non-compensatory gate | Sparse-binary/non-inferiority/tail research where justified |
 | External-stack validation | IN_PROGRESS | ~60% | LiteLLM ingestion semantics engineering-verified; no real telemetry yet | Real LiteLLM telemetry pilot |
@@ -42,8 +42,8 @@
 | Generic external-reported cost contract | ENGINEERING_VERIFIED | 100% | Internal engineering | PR #13 / `e36b86a4...` | External source validation | Real telemetry pilot |
 | LiteLLM StandardLoggingPayload ingestion | ENGINEERING_VERIFIED | 100% | Internal engineering only | PR #14 / `9336c827...` | No real telemetry/invoice evidence yet | Preserve adapter semantics during pilot |
 | Dev-toolchain Ruff reproducibility | ENGINEERING_VERIFIED | 100% | Independent macOS local validation; hosted CI unavailable before runner execution | PR #15 / `1803e61c...` | GitHub-hosted CI outage/entitlement issue is tracked separately | Preserve `ruff>=0.16.6,<1` floor |
-| GitHub-hosted CI execution | BLOCKED | 0% | Pre-run failure evidence only; exact account-side root cause unverified | issue #16; runs #132/#133 | Hosted runner never assigned; account/repo Actions entitlement/billing/quota/spending state requires verification | Verify Actions billing/usage controls and failed-run annotation; rerun until steps actually execute |
-| Repository self-hosted CI execution | BLOCKED | 0% | Latest PR #17 check cancelled before execution; GitHub API reports zero registered runners | PR #17 / `69ed1f0...` | Repository-scoped macOS ARM64 runner requires one manual registration step | Register runner, rerun PR #17, and retain the resulting check evidence |
+| GitHub-hosted CI execution | BLOCKED / SUPERSEDED | 0% | **FACT:** repository owner confirmed Actions quota exhaustion; runs #132/#133 failed before steps executed | issue #16; runs #132/#133 | Hosted execution is unavailable under the exhausted quota | Preserve historical failure evidence; use repository self-hosted CI |
+| Repository self-hosted CI execution | IN_PROGRESS | 0% | Runner `inferenceledger-mac-m2` is online with matching labels; **NOT YET VERIFIED** because no PR job step has executed | PR #17 | Requires an actual current-head CI run and then a post-merge main run | Push, observe, and retain both green check evidences |
 | Real LiteLLM telemetry pilot | BLOCKED | 0% | **INSUFFICIENT EVIDENCE / INCONCLUSIVE** | — | No real LiteLLM telemetry source or suitable connected LiteLLM telemetry integration is available in this chat | Acquire an unmodified/sanitized real payload export and run source-to-ledger audit |
 | Provider / invoice cost validation | NOT_STARTED | 0% | **INSUFFICIENT EVIDENCE / INCONCLUSIVE** | — | Requires raw provider/billing evidence | Compare reported/reconstructed/billed amounts |
 | Real migration experiment | NOT_STARTED | 0% | **INSUFFICIENT EVIDENCE / INCONCLUSIVE** | — | Requires versioned real workload | Produce first defensible change decision bundle |
@@ -51,7 +51,7 @@
 
 ## Current blockers / uncertainty
 
-1. **GitHub-hosted CI:** runs #132 and #133 failed before any workflow step executed. GitHub Status showed Actions operational on 2026-09-08, so a repository/account-side entitlement, billing, quota, or spending-limit cause is plausible but remains **INFERENCE** until the account UI / run annotation is inspected. Tracked in issue #16.
+1. **GitHub-hosted CI:** **FACT:** the repository owner confirmed Actions quota exhaustion. Runs #132 and #133 failed before any workflow step executed. The hosted path is superseded by the repository-scoped self-hosted runner. Tracked in issue #16.
 2. **Real telemetry:** the next external-validation milestone cannot proceed without actual LiteLLM `StandardLoggingPayload` evidence. Synthetic fixtures are not a substitute.
 3. **External validity:** engineering validation does not establish callback completeness or production behavior.
 4. **Invoice validity:** execution-stack-reported cost is not provider invoice evidence.
