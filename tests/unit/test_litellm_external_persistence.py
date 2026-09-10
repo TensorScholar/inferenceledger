@@ -37,6 +37,7 @@ def _payload(
     end_time: float = 100.2,
     response_time: float = 0.2,
     response_cost: float | None = 0.0012,
+    cache_hit: bool | None = False,
     prompt_tokens: int = 100,
     completion_tokens: int = 20,
     total_tokens: int = 120,
@@ -57,7 +58,7 @@ def _payload(
         "total_tokens": total_tokens,
         "response_cost": response_cost,
         "response_cost_failure_debug_info": None,
-        "cache_hit": False,
+        "cache_hit": cache_hit,
         "error_information": error_information,
         "error_str": None,
     }
@@ -141,6 +142,18 @@ def test_sqlite_round_trip_preserves_true_external_zero(tmp_path) -> None:
     assert restored.estimated_cost_usd == 0.0
     assert restored.provider_attempts[0].reported_cost_usd == 0.0
     assert restored.provider_attempts[0].cost_is_known is True
+
+
+def test_sqlite_round_trip_preserves_unknown_litellm_cache_state(tmp_path) -> None:
+    trace = import_litellm_standard_logging_chain([_payload(cache_hit=None)])
+    ledger = SQLiteBenchmarkLedger(tmp_path / "ledger.sqlite3")
+    _record(ledger, tmp_path, trace)
+
+    restored = ledger.get_traces("run-1")[0]
+    usage = ledger.get_provider_usage("run-1")[0]
+
+    assert restored.cache_hit is None
+    assert usage.cache_hit is None
 
 
 def test_sqlite_tampered_external_provenance_downgrades_to_unknown(tmp_path) -> None:

@@ -32,7 +32,7 @@ class _StandardLogRecord:
     prompt_tokens: int
     completion_tokens: int
     total_tokens: int
-    cache_hit: bool
+    cache_hit: bool | None
     reported_cost_usd: float | None
     error_type: str | None
     error_message: str | None
@@ -200,7 +200,7 @@ def _parse_record(payload: Mapping[str, object]) -> _StandardLogRecord:
 
     raw_cache_hit = payload.get("cache_hit")
     if raw_cache_hit is None:
-        cache_hit = False
+        cache_hit = None
     elif isinstance(raw_cache_hit, bool):
         cache_hit = raw_cache_hit
     else:

@@ -14,7 +14,7 @@ from ..infrastructure.telemetry.request_log import RequestTrace, RouteTrace
 from ..utils.time import utc_now
 from .harness import BenchmarkReport
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 
 @dataclass(frozen=True)
@@ -30,7 +30,7 @@ class ProviderUsageRecord:
     estimated_cost_usd: float | None
     cost_evidence_complete: bool
     pricing_table_version: str
-    cache_hit: bool
+    cache_hit: bool | None
     provider_attempt_count: int
     provider_retry_count: int
     provider_attempts: tuple[ProviderAttempt, ...]
@@ -70,7 +70,7 @@ CREATE TABLE IF NOT EXISTS benchmark_traces (
     estimated_cost_usd REAL,
     cost_evidence_complete INTEGER NOT NULL DEFAULT 1,
     pricing_table_version TEXT NOT NULL,
-    cache_hit INTEGER NOT NULL,
+    cache_hit INTEGER,
     error_type TEXT,
     error_message TEXT,
     quality_passed INTEGER,
@@ -98,7 +98,7 @@ CREATE TABLE IF NOT EXISTS benchmark_provider_usage (
     estimated_cost_usd REAL,
     cost_evidence_complete INTEGER NOT NULL DEFAULT 1,
     pricing_table_version TEXT NOT NULL,
-    cache_hit INTEGER NOT NULL,
+    cache_hit INTEGER,
     provider_attempt_count INTEGER NOT NULL,
     provider_retry_count INTEGER NOT NULL,
     provider_attempts_json TEXT NOT NULL DEFAULT '[]',
@@ -202,6 +202,8 @@ class SQLiteBenchmarkLedger:
             )
             if _column_is_not_null(connection, "benchmark_traces", "estimated_cost_usd"):
                 _rebuild_trace_table_with_nullable_cost(connection)
+            if _column_is_not_null(connection, "benchmark_traces", "cache_hit"):
+                _rebuild_trace_table_with_nullable_cache_hit(connection)
 
             connection.execute(_USAGE_TABLE_SQL)
             _ensure_columns(
@@ -218,6 +220,8 @@ class SQLiteBenchmarkLedger:
                 "estimated_cost_usd",
             ):
                 _rebuild_usage_table_with_nullable_cost(connection)
+            if _column_is_not_null(connection, "benchmark_provider_usage", "cache_hit"):
+                _rebuild_usage_table_with_nullable_cache_hit(connection)
 
             # Raw route history remains intact across schema upgrades. The v6 evidence table is the
             # trust boundary: a historical numeric route estimate without a matching evidence row is
@@ -640,7 +644,7 @@ def _trace_storage_row(run_id: str, trace: RequestTrace) -> tuple[object, ...]:
         trace.estimated_cost_usd,
         1 if trace.cost_evidence_complete else 0,
         trace.pricing_table_version,
-        1 if trace.cache_hit else 0,
+        _optional_bool_to_int(trace.cache_hit),
         trace.error_type,
         trace.error_message,
         _optional_bool_to_int(trace.quality_passed),
@@ -666,7 +670,7 @@ def _usage_storage_row(run_id: str, trace: RequestTrace) -> tuple[object, ...]:
         trace.estimated_cost_usd,
         1 if trace.cost_evidence_complete else 0,
         trace.pricing_table_version,
-        1 if trace.cache_hit else 0,
+        _optional_bool_to_int(trace.cache_hit),
         trace.provider_attempt_count,
         trace.provider_retry_count,
         _attempts_json(trace.provider_attempts),
@@ -813,7 +817,7 @@ def _trace_from_row(row: sqlite3.Row) -> RequestTrace:
         estimated_cost_usd=_known_cost_from_row(row, complete),
         cost_evidence_complete=complete,
         pricing_table_version=str(row["pricing_table_version"]),
-        cache_hit=bool(row["cache_hit"]),
+        cache_hit=_optional_int_to_bool(row["cache_hit"]),
         error_type=_optional_str(row["error_type"]),
         error_message=_optional_str(row["error_message"]),
         timestamp=str(row["timestamp"]),
@@ -842,7 +846,7 @@ def _usage_from_row(row: sqlite3.Row) -> ProviderUsageRecord:
         estimated_cost_usd=_known_cost_from_row(row, complete),
         cost_evidence_complete=complete,
         pricing_table_version=str(row["pricing_table_version"]),
-        cache_hit=bool(row["cache_hit"]),
+        cache_hit=_optional_int_to_bool(row["cache_hit"]),
         provider_attempt_count=int(row["provider_attempt_count"]),
         provider_retry_count=int(row["provider_retry_count"]),
         provider_attempts=attempts,
@@ -1095,6 +1099,64 @@ def _rebuild_trace_table_with_nullable_cost(connection: sqlite3.Connection) -> N
     connection.execute("DROP TABLE benchmark_traces_legacy_cost")
 
 
+def _rebuild_trace_table_with_nullable_cache_hit(connection: sqlite3.Connection) -> None:
+    connection.execute("ALTER TABLE benchmark_traces RENAME TO benchmark_traces_legacy_cache_hit")
+    connection.execute(_TRACE_TABLE_SQL)
+    connection.execute(
+        """
+        INSERT INTO benchmark_traces (
+            run_id,
+            request_id,
+            provider,
+            model,
+            latency_ms,
+            prompt_tokens,
+            completion_tokens,
+            total_tokens,
+            estimated_cost_usd,
+            cost_evidence_complete,
+            pricing_table_version,
+            cache_hit,
+            error_type,
+            error_message,
+            quality_passed,
+            quality_score,
+            quality_reason,
+            eval_type,
+            provider_attempt_count,
+            provider_retry_count,
+            provider_attempts_json,
+            timestamp
+        )
+        SELECT
+            run_id,
+            request_id,
+            provider,
+            model,
+            latency_ms,
+            prompt_tokens,
+            completion_tokens,
+            total_tokens,
+            estimated_cost_usd,
+            cost_evidence_complete,
+            pricing_table_version,
+            cache_hit,
+            error_type,
+            error_message,
+            quality_passed,
+            quality_score,
+            quality_reason,
+            eval_type,
+            provider_attempt_count,
+            provider_retry_count,
+            provider_attempts_json,
+            timestamp
+        FROM benchmark_traces_legacy_cache_hit
+        """
+    )
+    connection.execute("DROP TABLE benchmark_traces_legacy_cache_hit")
+
+
 def _rebuild_usage_table_with_nullable_cost(connection: sqlite3.Connection) -> None:
     connection.execute(
         "ALTER TABLE benchmark_provider_usage RENAME TO benchmark_provider_usage_legacy_cost"
@@ -1141,6 +1203,54 @@ def _rebuild_usage_table_with_nullable_cost(connection: sqlite3.Connection) -> N
         """
     )
     connection.execute("DROP TABLE benchmark_provider_usage_legacy_cost")
+
+
+def _rebuild_usage_table_with_nullable_cache_hit(connection: sqlite3.Connection) -> None:
+    connection.execute(
+        "ALTER TABLE benchmark_provider_usage RENAME TO benchmark_provider_usage_legacy_cache_hit"
+    )
+    connection.execute(_USAGE_TABLE_SQL)
+    connection.execute(
+        """
+        INSERT INTO benchmark_provider_usage (
+            run_id,
+            request_id,
+            provider,
+            model,
+            prompt_tokens,
+            completion_tokens,
+            total_tokens,
+            estimated_cost_usd,
+            cost_evidence_complete,
+            pricing_table_version,
+            cache_hit,
+            provider_attempt_count,
+            provider_retry_count,
+            provider_attempts_json,
+            error_type,
+            timestamp
+        )
+        SELECT
+            run_id,
+            request_id,
+            provider,
+            model,
+            prompt_tokens,
+            completion_tokens,
+            total_tokens,
+            estimated_cost_usd,
+            cost_evidence_complete,
+            pricing_table_version,
+            cache_hit,
+            provider_attempt_count,
+            provider_retry_count,
+            provider_attempts_json,
+            error_type,
+            timestamp
+        FROM benchmark_provider_usage_legacy_cache_hit
+        """
+    )
+    connection.execute("DROP TABLE benchmark_provider_usage_legacy_cache_hit")
 
 
 def _optional_bool_to_int(value: bool | None) -> int | None:
