@@ -29,8 +29,6 @@ jobs:
         run: |
           python3.12 --version
           python3.12 -c 'import sys; assert sys.version_info[:2] == (3, 12)'
-        with:
-          python-version: "3.12"
 
       - name: Create isolated environment
         run: python3.12 -m venv .venv
