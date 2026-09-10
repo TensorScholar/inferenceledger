@@ -167,6 +167,12 @@ def test_zero_response_cost_is_preserved_when_litellm_reports_no_cost_failure() 
     assert trace.provider_attempts[0].cost_is_known is True
 
 
+def test_null_litellm_cache_state_remains_unknown() -> None:
+    trace = import_litellm_standard_logging_chain([_payload(cache_hit=None)])
+
+    assert trace.cache_hit is None
+
+
 def test_failed_terminal_attempt_preserves_failure_identity() -> None:
     trace = import_litellm_standard_logging_chain(
         [

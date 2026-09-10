@@ -44,7 +44,7 @@ class RequestTrace:
     total_tokens: int
     estimated_cost_usd: float | None
     pricing_table_version: str
-    cache_hit: bool
+    cache_hit: bool | None
     error_type: str | None
     error_message: str | None
     timestamp: str
@@ -349,6 +349,9 @@ def _request_pricing_context(attempts: tuple[ProviderAttempt, ...]) -> str:
 
 def _request_trace_from_dict(raw: dict[str, Any]) -> RequestTrace:
     raw = dict(raw)
+    raw.setdefault("cache_hit", False)
+    if raw["cache_hit"] is not None and not isinstance(raw["cache_hit"], bool):
+        raise ValueError("cache_hit must be boolean or null")
     raw_attempts = raw.pop("provider_attempts", [])
     attempts = tuple(_provider_attempt_from_dict(item) for item in raw_attempts)
     raw["provider_attempts"] = attempts
