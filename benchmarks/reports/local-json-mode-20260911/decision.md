@@ -15,7 +15,6 @@ workload items, imported executions, and attempt-level cost evidence.
 
 ## Runtime
 
-- captured_at_utc: `2026-09-11T00:30:00+00:00`
 - litellm_version: `1.100.1`
 - ollama_version: `0.34.0`
 - model_argument: `ollama/gemma3:270m`
@@ -23,6 +22,18 @@ workload items, imported executions, and attempt-level cost evidence.
 - endpoint: `http://127.0.0.1:11434`
 - host_arch: `arm64`
 - runtime_note: `Apple M2 / Metal local Ollama. LiteLLM installed only in an isolated environment outside the repository.`
+- withdrawn_runtime_fields: `{"captured_at_utc": {"reason": "captured_at_utc is later than generated_at_utc and cannot be a capture timestamp for this decision artifact", "status": "invalid", "value": "2026-09-11T00:30:00+00:00"}}`
+- execution_interval: `{"baseline_payload_count": 32, "candidate_payload_count": 32, "earliest_start_utc": "2026-09-11T00:06:44.229721+00:00", "end_field": "endTime", "latest_end_utc": "2026-09-11T00:07:38.755322+00:00", "payload_count": 64, "source": "litellm_standard_logging_payload", "start_field": "startTime"}`
+- artifact_generated_at_utc: `2026-09-11T00:08:08.732495+00:00`
+- pre_registration: `{"declared_locked_at_utc": "2026-09-11T00:00:00+00:00", "declared_status": "PRE_REGISTERED_BEFORE_EXECUTION", "evidence_class": "INSUFFICIENT_EVIDENCE", "git_proven_before_execution": false, "reason": "The specification declared PRE_REGISTERED_BEFORE_EXECUTION, but the specification and result artifacts first entered Git history together in commit 67825bb5e533fe9e301fc7a29b1ae741affbbc75 at 2026-09-11T00:12:06Z, after source telemetry latest endTime 2026-09-11T00:07:38.755322Z. Git cannot independently prove the policy was immutable before execution.", "source_commit_sha": null, "spec_commit_sha": null, "spec_committed_and_clean": false, "spec_sha256": "feb7f9ab2c6e11feaca2aa65a19eeccef50dc7f5f65318c7ee2666402d8196c0", "workload_sha256": "04157fc5e5c084c25c7705c6f729b5697f3667ed2086d2291fdcb3762a039933"}`
+
+## Pre-registration
+
+- Declared status: `PRE_REGISTERED_BEFORE_EXECUTION`
+- Declared locked_at_utc: `2026-09-11T00:00:00+00:00`
+- Git-proven before execution: `False`
+- Evidence class: `INSUFFICIENT_EVIDENCE`
+- Reason: The specification declared PRE_REGISTERED_BEFORE_EXECUTION, but the specification and result artifacts first entered Git history together in commit 67825bb5e533fe9e301fc7a29b1ae741affbbc75 at 2026-09-11T00:12:06Z, after source telemetry latest endTime 2026-09-11T00:07:38.755322Z. Git cannot independently prove the policy was immutable before execution.
 
 ## Baseline
 
@@ -52,9 +63,9 @@ workload items, imported executions, and attempt-level cost evidence.
 - Candidate count: 32
 - Matched pairs: 32
 - Coverage: 1.0
-- Unmatched baseline ids: `()`
-- Unmatched candidate ids: `()`
-- Duplicate ids present: `()`
+- Unmatched baseline ids: `[]`
+- Unmatched candidate ids: `[]`
+- Duplicate ids present: `[]`
 - Ambiguous: `False`
 
 ## Quality
@@ -71,8 +82,8 @@ workload items, imported executions, and attempt-level cost evidence.
 
 ## Cost evidence
 
-- Baseline: `{'attempt_cost_kinds': {'reported_by_execution_stack': 32}, 'cost_sources': {'litellm_standard_logging_payload': 32}, 'unknown_attempt_count': 0, 'request_cost_evidence_complete': True, 'reported_total_usd': 0.0}`
-- Candidate: `{'attempt_cost_kinds': {'reported_by_execution_stack': 32}, 'cost_sources': {'litellm_standard_logging_payload': 32}, 'unknown_attempt_count': 0, 'request_cost_evidence_complete': True, 'reported_total_usd': 0.0}`
+- Baseline: `{'attempt_cost_kinds': {'reported_by_execution_stack': 32}, 'cost_sources': {'litellm_standard_logging_payload': 32}, 'reported_total_usd': 0.0, 'request_cost_evidence_complete': True, 'unknown_attempt_count': 0}`
+- Candidate: `{'attempt_cost_kinds': {'reported_by_execution_stack': 32}, 'cost_sources': {'litellm_standard_logging_payload': 32}, 'reported_total_usd': 0.0, 'request_cost_evidence_complete': True, 'unknown_attempt_count': 0}`
 - Rule: LiteLLM response_cost remains REPORTED_BY_EXECUTION_STACK. Local numeric zero is not provider-invoice evidence.
 
 ## Change Gate
@@ -80,6 +91,18 @@ workload items, imported executions, and attempt-level cost evidence.
 - Decision: `INCONCLUSIVE`
 - Pass/fail/review/inconclusive: 2/0/4/6
 
+- `overall:mean_cost_delta` [inconclusive] statistical evidence status is insufficient_variation (observed=0.0, bound=None, threshold=0.0)
+- `overall:failure_harm` [review] observed harm is within margin but exact uncertainty bound crosses the boundary (observed=0.0, bound=0.08936819898626476, threshold=0.05)
+- `overall:mean_successful_latency_delta` [pass] upper confidence bound is within the configured margin (observed=137.40625, bound=363.7049572112619, threshold=750.0)
+- `overall:accepted_outcome_harm` [review] observed harm is within margin but exact uncertainty bound crosses the boundary (observed=0.0, bound=0.08936819898626476, threshold=0.05)
+- `overall:mean_provider_attempt_delta` [inconclusive] statistical evidence status is insufficient_variation (observed=0.0, bound=None, threshold=0.0)
+- `overall:mean_provider_retry_delta` [inconclusive] statistical evidence status is insufficient_variation (observed=0.0, bound=None, threshold=0.0)
+- `segment:output_contract=json:mean_cost_delta` [inconclusive] statistical evidence status is insufficient_variation (observed=0.0, bound=None, threshold=0.0)
+- `segment:output_contract=json:failure_harm` [review] observed harm is within margin but exact uncertainty bound crosses the boundary (observed=0.0, bound=0.08936819898626476, threshold=0.05)
+- `segment:output_contract=json:mean_successful_latency_delta` [pass] upper confidence bound is within the configured margin (observed=137.40625, bound=370.5995311572383, threshold=750.0)
+- `segment:output_contract=json:accepted_outcome_harm` [review] observed harm is within margin but exact uncertainty bound crosses the boundary (observed=0.0, bound=0.08936819898626476, threshold=0.05)
+- `segment:output_contract=json:mean_provider_attempt_delta` [inconclusive] statistical evidence status is insufficient_variation (observed=0.0, bound=None, threshold=0.0)
+- `segment:output_contract=json:mean_provider_retry_delta` [inconclusive] statistical evidence status is insufficient_variation (observed=0.0, bound=None, threshold=0.0)
 
 ## Limitations
 
