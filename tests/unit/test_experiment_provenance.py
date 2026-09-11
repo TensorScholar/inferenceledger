@@ -18,6 +18,7 @@ from inference_engine.benchmarking.experiment_provenance import (
     execution_interval_from_standard_logging_payloads,
     file_sha256,
     load_standard_logging_payloads,
+    require_clean_git_worktree,
     require_committed_clean_experiment_spec,
     withdraw_invalid_captured_at,
 )
@@ -108,6 +109,21 @@ def test_dirty_experiment_specification_fails_closed(tmp_path: Path) -> None:
 
     with pytest.raises(ExperimentProvenanceError, match="uncommitted modifications"):
         require_committed_clean_experiment_spec(spec_path)
+
+
+def test_clean_worktree_returns_head_sha(tmp_path: Path) -> None:
+    repo, spec_path, commit_sha = _init_spec_repo(tmp_path)
+
+    assert require_clean_git_worktree(repo) == commit_sha
+    assert require_clean_git_worktree(spec_path) == commit_sha
+
+
+def test_dirty_worktree_fails_closed_at_execution_boundary(tmp_path: Path) -> None:
+    repo, spec_path, _sha = _init_spec_repo(tmp_path)
+    spec_path.write_text(spec_path.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+
+    with pytest.raises(ExperimentProvenanceError, match="worktree is not clean"):
+        require_clean_git_worktree(repo)
 
 
 def test_recorded_spec_sha_matches_file_and_commit_blob(tmp_path: Path) -> None:
