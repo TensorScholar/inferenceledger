@@ -23,8 +23,7 @@ must not override the canonical product decision above:
 
 ## Evidence principle
 
-If a claim cannot be reconstructed from frozen inputs, actual execution/attempt evidence,
-identified pricing assumptions, quality evidence, and a generated artifact, the claim must be
-weakened or omitted.
+- [08 IFStruct Published Reference](./08_IFSTRUCT_PUBLISHED_REFERENCE.md): executed local IFStruct JSON-wrapper Change Gate; recorded decision `INCONCLUSIVE`.
+- [09 Absolute Quality Floor](./09_ABSOLUTE_QUALITY_FLOOR.md): Mission 5.1 decision-safety repair; future SHIP requires an explicit candidate-quality floor. Historical Mission 5 remains `INCONCLUSIVE`.
 
 An unknown or potentially billable execution cost must never be silently represented as zero.
