@@ -1,11 +1,13 @@
 # IFStruct published-reference experiment
 
-**Status:** protocol pre-registered; executions have not started in this document.  
+**Status:** executed; Change Gate `INCONCLUSIVE`.  
 **Classification:** `PUBLISHED_REFERENCE`  
-**Experiment id:** `ifstruct-json-mode-20260911`
+**Experiment id:** `ifstruct-json-mode-20260911`  
+**Canonical report:** [ifstruct-json-mode-20260911/decision.md](../benchmarks/reports/ifstruct-json-mode-20260911/decision.md)
 
-This note records why IFStruct was selected and which claims the experiment is
-allowed to make. It is not a results report.
+This note records why IFStruct was selected, which claims the experiment is
+allowed to make, and the executed local result. It is not customer, production,
+or invoice evidence.
 
 ## Selection
 
@@ -65,6 +67,25 @@ Candidate: identical prompts/model/generation, plus
 
 Local reported cost remains `REPORTED_BY_EXECUTION_STACK` and is not invoice
 evidence.
+
+## Executed result
+
+**FACT:** spec commit `d14a2e19443c72f58f9d21dcbf7e2694d85f12dd` at
+`2026-09-11T01:21:41Z` precedes telemetry earliest `startTime`
+`2026-09-11T01:22:32.043512Z`. Pre-registration evidence class is `GIT_PROVEN`.
+
+**FACT:** 100/100 paired `workload_item_id` coverage. Baseline and candidate each
+completed 100/100 local LiteLLM/Ollama requests with 0 transport failures and 0
+retries. IFStruct structure pass rate was 0/100 on both arms. Change Gate
+decision is `INCONCLUSIVE` because local reported cost is numeric zero with
+zero paired-difference variance (2 inconclusive cost checks). Failure harm,
+accepted-outcome harm, and mean successful-latency checks passed. Accepted-outcome
+pass is a floor effect: both arms failed every structure check, so the 5% harm
+bound cannot detect quality worsening.
+
+This experiment does **not** establish that JSON mode improves IFStruct
+structure quality, that `gemma3:270m` can satisfy IFStruct, official leaderboard
+comparability, customer validity, or invoice validity.
 
 ## Claim boundary
 

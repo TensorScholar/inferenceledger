@@ -164,11 +164,35 @@ It does **not** by itself establish:
 
 Those remain separate validation gates.
 
-## Published-reference protocol (pre-execution)
+## Published-reference experiment
 
-Mission 5 pre-registers a published-reference experiment on a frozen IFStruct v1.0
-JSON-wrapper subset. Selection rationale, license, subset rule, and claim boundaries
-are in [08_IFSTRUCT_PUBLISHED_REFERENCE.md](./08_IFSTRUCT_PUBLISHED_REFERENCE.md).
-The experiment specification must be committed before any LiteLLM/Ollama execution.
-This section is not a results report.
+**Experiment date:** 2026-09-11 UTC  
+**Evidence class:** FACT — local LiteLLM/Ollama execution-backed Change Gate on a frozen IFStruct v1.0 JSON-wrapper subset; not provider-invoice, customer, or official-leaderboard evidence  
+**Decision:** `INCONCLUSIVE`  
+**Pre-registration:** `GIT_PROVEN`
+
+Mission 5 replaced the synthetic-workload limitation with IFStruct v1.0
+(`Apache-2.0`, source commit `1948dda22fb08bb1fe15eeb5332119d6087889ac`). A
+deterministic 100-item JSON + wrapper-object prefix
+(`ifstruct-v1.0-json-wrapper-n100`, SHA-256
+`35648eb88ea2b07008113e913b406186f5c9399cff3cf88bf853600fed2f7192`) was locked in
+Git before any model call. Spec commit
+`d14a2e19443c72f58f9d21dcbf7e2694d85f12dd` at `2026-09-11T01:21:41Z` precedes
+source telemetry earliest `startTime` `2026-09-11T01:22:32.043512Z`.
+
+Baseline was prompt-only unconstrained decoding; candidate added LiteLLM
+`response_format={"type":"json_object"}` on the same `ollama/gemma3:270m`
+prompts and generation settings. Pairing coverage was 100/100. Structure pass
+rate was 0/100 on both arms. Local reported cost remained
+`REPORTED_BY_EXECUTION_STACK` numeric zero. The non-compensatory Change Gate did
+not SHIP: zero-variance cost deltas are statistically inconclusive. Canonical
+artifacts live in
+[ifstruct-json-mode-20260911](../benchmarks/reports/ifstruct-json-mode-20260911/decision.md).
+Selection rationale is in
+[08_IFSTRUCT_PUBLISHED_REFERENCE.md](./08_IFSTRUCT_PUBLISHED_REFERENCE.md).
+
+This experiment does **not** establish invoice correctness, production
+reliability, customer-workload validity, official IFStruct leaderboard
+comparison, or commercial readiness.
+
 
