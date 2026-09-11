@@ -41,7 +41,7 @@ def main() -> int:
     parser.add_argument("--output-dir", required=True)
     parser.add_argument(
         "--raw-dir",
-        default="/tmp/inferenceledger-mission4-raw",
+        default="/tmp/inferenceledger-external-raw",
         help="Directory for unsanitized StandardLoggingPayload files. Must stay outside git.",
     )
     args = parser.parse_args()
@@ -70,6 +70,8 @@ def _run(args: argparse.Namespace) -> int:
     runtime_intent = experiment["runtime_intent"]
     model = str(runtime_intent["model_argument"])
     api_base = str(runtime_intent["endpoint"])
+    generation = _generation_settings(experiment)
+    quality_limitation = _quality_limitation(experiment)
     workload = load_workload(workload_path)
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -92,16 +94,14 @@ def _run(args: argparse.Namespace) -> int:
 
     for item in workload:
         capture.payloads.clear()
-        kwargs: dict[str, Any] = {
-            "model": model,
-            "messages": [{"role": "user", "content": item.prompt}],
-            "api_base": api_base,
-            "temperature": 0.0,
-            "max_tokens": 128,
-            "stream": False,
-        }
-        if arm == "candidate":
-            kwargs["response_format"] = {"type": "json_object"}
+        kwargs = _completion_kwargs(
+            model=model,
+            api_base=api_base,
+            prompt=item.prompt,
+            generation=generation,
+            arm=arm,
+            arm_spec=arm_spec if isinstance(arm_spec, dict) else {},
+        )
         response_text = ""
         try:
             response = litellm.completion(**kwargs)
@@ -150,7 +150,7 @@ def _run(args: argparse.Namespace) -> int:
         limitations=[
             *report.limitations,
             "No InferenceLedger route decision was executed; reconciliation is expected to be MISSING_ROUTE.",
-            "Quality scoring is deterministic json_field_equals, not semantic quality.",
+            quality_limitation,
         ],
     )
     segment_evidence = summarize_segments(
@@ -204,6 +204,56 @@ def _run(args: argparse.Namespace) -> int:
         )
     )
     return 0
+
+
+def _generation_settings(experiment: dict[str, Any]) -> dict[str, Any]:
+    generation = experiment.get("generation")
+    if not isinstance(generation, dict):
+        raise ValueError("experiment.generation is required")
+    temperature = generation.get("temperature")
+    max_tokens = generation.get("max_tokens")
+    stream = generation.get("stream", False)
+    if not isinstance(temperature, (int, float)) or isinstance(temperature, bool):
+        raise ValueError("experiment.generation.temperature must be numeric")
+    if not isinstance(max_tokens, int) or isinstance(max_tokens, bool) or max_tokens < 1:
+        raise ValueError("experiment.generation.max_tokens must be a positive int")
+    if not isinstance(stream, bool):
+        raise ValueError("experiment.generation.stream must be a boolean")
+    if stream:
+        raise ValueError("streaming executions are not supported by this runner")
+    return {"temperature": float(temperature), "max_tokens": max_tokens, "stream": False}
+
+
+def _quality_limitation(experiment: dict[str, Any]) -> str:
+    evaluator = experiment.get("quality_evaluator")
+    if isinstance(evaluator, dict) and isinstance(evaluator.get("measures"), str):
+        return f"Quality scoring is deterministic: {evaluator['measures']}"
+    return "Quality scoring is deterministic workload-declared evaluation, not semantic quality."
+
+
+def _completion_kwargs(
+    *,
+    model: str,
+    api_base: str,
+    prompt: str,
+    generation: dict[str, Any],
+    arm: str,
+    arm_spec: dict[str, Any],
+) -> dict[str, Any]:
+    kwargs: dict[str, Any] = {
+        "model": model,
+        "messages": [{"role": "user", "content": prompt}],
+        "api_base": api_base,
+        "temperature": generation["temperature"],
+        "max_tokens": generation["max_tokens"],
+        "stream": False,
+    }
+    if arm == "candidate":
+        response_format = arm_spec.get("response_format")
+        if not isinstance(response_format, dict):
+            raise ValueError("candidate.response_format is required for the candidate arm")
+        kwargs["response_format"] = response_format
+    return kwargs
 
 
 def _load_litellm() -> tuple[Any, Any]:
