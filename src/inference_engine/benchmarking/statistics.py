@@ -198,6 +198,33 @@ def exact_binomial_upper_confidence_bound(
     return high
 
 
+def exact_binomial_lower_confidence_bound(
+    *,
+    event_count: int,
+    trial_count: int,
+    confidence_level: float = 0.95,
+) -> float:
+    """Return the one-sided exact Clopper-Pearson lower bound for a success rate.
+
+    The bound is the complement of ``exact_binomial_upper_confidence_bound`` on the
+    complementary failure count, so zero-variance binary quality uses the same exact
+    binomial engine as harm-rate gates rather than a bootstrap or Wald interval.
+    """
+    if trial_count < 1:
+        raise ValueError("trial_count must be positive")
+    if event_count < 0 or event_count > trial_count:
+        raise ValueError("event_count must be between 0 and trial_count")
+    if not 0 < confidence_level < 1:
+        raise ValueError("confidence_level must be between 0 and 1")
+    if event_count == 0:
+        return 0.0
+    return 1.0 - exact_binomial_upper_confidence_bound(
+        event_count=trial_count - event_count,
+        trial_count=trial_count,
+        confidence_level=confidence_level,
+    )
+
+
 def _bootstrap_means(
     sample: list[float],
     *,
