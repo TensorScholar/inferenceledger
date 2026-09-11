@@ -80,12 +80,14 @@ def _run(args: argparse.Namespace) -> int:
         print(f"pairing_ambiguous=true reason={pairing_audit.fail_closed_reason}")
         return 2
 
+    baseline_report = ledger.get_report(baseline_run_id)
+    candidate_report = ledger.get_report(candidate_run_id)
     statistics = experiment.get("statistics") if isinstance(experiment.get("statistics"), dict) else {}
     evidence = compare_paired_runs(
         baseline_run_id=baseline_run_id,
         candidate_run_id=candidate_run_id,
-        baseline_report=ledger.get_report(baseline_run_id),
-        candidate_report=ledger.get_report(candidate_run_id),
+        baseline_report=baseline_report,
+        candidate_report=candidate_report,
         baseline_contexts=baseline_contexts,
         candidate_contexts=candidate_contexts,
         baseline_traces=ledger.get_traces(baseline_run_id),
@@ -129,6 +131,9 @@ def _run(args: argparse.Namespace) -> int:
         policy=policy,
         baseline_segments=baseline_segments,
         candidate_segments=candidate_segments,
+        candidate_quality_pass_count=candidate_report.quality_pass_count,
+        candidate_quality_trial_count=candidate_report.quality_count,
+        candidate_request_count=candidate_report.request_count,
     )
     write_change_gate_result(gate, output_dir / "change-gate.json")
 
@@ -193,8 +198,8 @@ def _run(args: argparse.Namespace) -> int:
         pairing_audit=pairing_audit,
         evidence=evidence,
         gate=gate,
-        baseline_report=ledger.get_report(baseline_run_id),
-        candidate_report=ledger.get_report(candidate_run_id),
+        baseline_report=baseline_report,
+        candidate_report=candidate_report,
         baseline_segments=baseline_segments,
         candidate_segments=candidate_segments,
         baseline_traces=baseline_traces,

@@ -83,6 +83,11 @@ accepted-outcome harm, and mean successful-latency checks passed. Accepted-outco
 pass is a floor effect: both arms failed every structure check, so the 5% harm
 bound cannot detect quality worsening.
 
+The historical Mission 5 decision remains `INCONCLUSIVE`. Mission 5.1 records the
+decision-safety gap and the future absolute-quality-floor contract in
+[09 Absolute Quality Floor](./09_ABSOLUTE_QUALITY_FLOOR.md). It does not rewrite
+this experiment's pre-registered policy or stored gate output.
+
 This experiment does **not** establish that JSON mode improves IFStruct
 structure quality, that `gemma3:270m` can satisfy IFStruct, official leaderboard
 comparability, customer validity, or invoice validity.

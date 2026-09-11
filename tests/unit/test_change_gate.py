@@ -7,8 +7,10 @@ import pytest
 from inference_engine.benchmarking.change_gate import (
     ChangeGateDecision,
     ChangeGatePolicy,
+    ChangeGateResult,
     CriticalSegmentPolicy,
     GateCheckStatus,
+    change_gate_policy_from_mapping,
     evaluate_change_gate,
 )
 from inference_engine.benchmarking.paired_comparison import (
@@ -20,6 +22,7 @@ from inference_engine.benchmarking.segmentation import SegmentEvidence, SegmentE
 from inference_engine.benchmarking.statistics import (
     PairedMeanDifferenceEstimate,
     StatisticalEvidenceStatus,
+    exact_binomial_lower_confidence_bound,
 )
 
 
@@ -165,19 +168,41 @@ def _evidence(
     )
 
 
-def _policy(**overrides) -> ChangeGatePolicy:
-    values = {
+def _policy(**overrides: object) -> ChangeGatePolicy:
+    values: dict[str, object] = {
         "max_mean_cost_delta_usd": 0.0,
         "max_failure_harm_rate": 0.05,
         "max_mean_successful_latency_delta_ms": 5.0,
         "max_accepted_outcome_harm_rate": 0.05,
+        "minimum_candidate_accepted_outcome_rate": 0.5,
     }
     values.update(overrides)
-    return ChangeGatePolicy(**values)
+    return ChangeGatePolicy(**values)  # type: ignore[arg-type]
+
+
+def _gate(
+    *,
+    evidence: PairedRunStatisticalEvidence,
+    policy: ChangeGatePolicy | None = None,
+    candidate_quality_pass_count: int | None = 100,
+    candidate_quality_trial_count: int | None = 100,
+    candidate_request_count: int | None = 100,
+    baseline_segments: SegmentEvidenceSummary | None = None,
+    candidate_segments: SegmentEvidenceSummary | None = None,
+) -> ChangeGateResult:
+    return evaluate_change_gate(
+        evidence=evidence,
+        policy=policy if policy is not None else _policy(),
+        baseline_segments=baseline_segments,
+        candidate_segments=candidate_segments,
+        candidate_quality_pass_count=candidate_quality_pass_count,
+        candidate_quality_trial_count=candidate_quality_trial_count,
+        candidate_request_count=candidate_request_count,
+    )
 
 
 def test_ship_requires_every_non_compensatory_check_to_pass() -> None:
-    result = evaluate_change_gate(evidence=_evidence(), policy=_policy())
+    result = _gate(evidence=_evidence(), policy=_policy())
 
     assert result.decision == ChangeGateDecision.SHIP
     assert result.fail_count == 0
@@ -193,7 +218,7 @@ def test_exact_binary_harm_bound_can_require_review_even_with_zero_observed_harm
         sample_count=30,
         lower_is_better=True,
     )
-    result = evaluate_change_gate(
+    result = _gate(
         evidence=_evidence(failure=failure),
         policy=_policy(),
     )
@@ -217,7 +242,7 @@ def test_observed_failure_harm_is_no_go_even_when_cost_improves_strongly() -> No
         ),
     )
 
-    result = evaluate_change_gate(evidence=evidence, policy=_policy())
+    result = _gate(evidence=evidence, policy=_policy())
 
     assert result.decision == ChangeGateDecision.NO_GO
     failure_check = next(check for check in result.checks if check.metric == "failure_rate")
@@ -233,7 +258,7 @@ def test_accepted_outcome_harm_uses_higher_is_better_direction() -> None:
         lower_is_better=False,
     )
 
-    result = evaluate_change_gate(
+    result = _gate(
         evidence=_evidence(accepted=accepted),
         policy=_policy(),
     )
@@ -255,7 +280,7 @@ def test_incomplete_cost_coverage_is_inconclusive_not_savings() -> None:
         sample_count=90,
     )
 
-    result = evaluate_change_gate(evidence=_evidence(cost=cost), policy=_policy())
+    result = _gate(evidence=_evidence(cost=cost), policy=_policy())
 
     cost_check = next(check for check in result.checks if check.metric == "execution_cost_usd")
     assert cost_check.status == GateCheckStatus.INCONCLUSIVE
@@ -271,7 +296,7 @@ def test_low_bootstrap_iteration_evidence_is_inconclusive() -> None:
         iterations=1_000,
     )
 
-    result = evaluate_change_gate(evidence=_evidence(latency=latency), policy=_policy())
+    result = _gate(evidence=_evidence(latency=latency), policy=_policy())
 
     latency_check = next(
         check for check in result.checks if check.metric == "successful_latency_ms"
@@ -288,7 +313,7 @@ def test_uncertainty_crossing_central_margin_requires_review() -> None:
         high=0.02,
     )
 
-    result = evaluate_change_gate(evidence=_evidence(cost=cost), policy=_policy())
+    result = _gate(evidence=_evidence(cost=cost), policy=_policy())
 
     cost_check = next(check for check in result.checks if check.metric == "execution_cost_usd")
     assert cost_check.status == GateCheckStatus.REVIEW
@@ -302,7 +327,7 @@ def test_structurally_unavailable_paired_evidence_is_inconclusive() -> None:
         unavailable_reason="workload hashes differ",
     )
 
-    result = evaluate_change_gate(evidence=evidence, policy=_policy())
+    result = _gate(evidence=evidence, policy=_policy())
 
     assert result.decision == ChangeGateDecision.INCONCLUSIVE
     assert result.checks[0].status == GateCheckStatus.INCONCLUSIVE
@@ -391,7 +416,7 @@ def test_critical_segment_observed_tail_regression_is_hard_no_go() -> None:
         max_candidate_p99_ms=180,
     )
 
-    result = evaluate_change_gate(
+    result = _gate(
         evidence=evidence,
         policy=_policy(critical_segments=(segment_policy,)),
         baseline_segments=_segment_summary(_observed_segment(p95=100, p99=150)),
@@ -413,7 +438,7 @@ def test_critical_segment_tail_sample_shortfall_is_inconclusive() -> None:
         max_p95_regression_ms=20,
     )
 
-    result = evaluate_change_gate(
+    result = _gate(
         evidence=evidence,
         policy=_policy(critical_segments=(segment_policy,)),
         baseline_segments=_segment_summary(_observed_segment(p95=100, p99=150, samples=20)),
@@ -426,7 +451,7 @@ def test_critical_segment_tail_sample_shortfall_is_inconclusive() -> None:
 
 
 def test_requiring_tail_inference_fails_closed_until_method_exists() -> None:
-    result = evaluate_change_gate(
+    result = _gate(
         evidence=_evidence(),
         policy=_policy(require_tail_latency_inference=True),
     )
@@ -447,7 +472,7 @@ def test_binary_transition_tampering_is_rejected() -> None:
     )
 
     with pytest.raises(ValueError, match="invalid parity"):
-        evaluate_change_gate(evidence=_evidence(failure=failure), policy=_policy())
+        _gate(evidence=_evidence(failure=failure), policy=_policy())
 
 
 def test_zero_variance_cost_is_inconclusive_not_ship() -> None:
@@ -461,7 +486,7 @@ def test_zero_variance_cost_is_inconclusive_not_ship() -> None:
         status=StatisticalEvidenceStatus.INSUFFICIENT_VARIATION,
     )
 
-    result = evaluate_change_gate(evidence=_evidence(cost=cost), policy=_policy())
+    result = _gate(evidence=_evidence(cost=cost), policy=_policy())
 
     cost_check = next(check for check in result.checks if check.metric == "execution_cost_usd")
     assert cost_check.status == GateCheckStatus.INCONCLUSIVE
@@ -476,10 +501,255 @@ def test_missing_quality_pair_coverage_is_inconclusive() -> None:
         pair_coverage=0.5,
     )
 
-    result = evaluate_change_gate(evidence=_evidence(accepted=accepted), policy=_policy())
+    result = _gate(evidence=_evidence(accepted=accepted), policy=_policy())
 
     quality_check = next(
-        check for check in result.checks if check.metric == "accepted_outcome_rate"
+        check for check in result.checks if check.check_id == "overall:accepted_outcome_harm"
     )
     assert quality_check.status == GateCheckStatus.INCONCLUSIVE
+    assert result.decision == ChangeGateDecision.INCONCLUSIVE
+
+
+def _floor_check(result: ChangeGateResult, *, scope: str = "overall"):
+    return next(
+        check
+        for check in result.checks
+        if check.check_id == f"{scope}:candidate_accepted_outcome_floor"
+    )
+
+
+def test_observed_candidate_quality_below_floor_is_no_go() -> None:
+    # Fixture only: 0.80 is not an InferenceLedger product default.
+    result = _gate(
+        evidence=_evidence(),
+        policy=_policy(minimum_candidate_accepted_outcome_rate=0.80),
+        candidate_quality_pass_count=40,
+        candidate_quality_trial_count=100,
+        candidate_request_count=100,
+    )
+
+    check = _floor_check(result)
+    assert check.status == GateCheckStatus.FAIL
+    assert check.observed_value == pytest.approx(0.40)
+    assert check.threshold == pytest.approx(0.80)
+    assert check.event_count == 40
+    assert check.trial_count == 100
+    assert check.confidence_bound is None
+    assert result.decision == ChangeGateDecision.NO_GO
+
+
+def test_observed_quality_above_floor_with_lower_bound_crossing_is_review() -> None:
+    # Fixture only: 0.80 is not an InferenceLedger product default.
+    lower = exact_binomial_lower_confidence_bound(
+        event_count=82,
+        trial_count=100,
+        confidence_level=0.95,
+    )
+    assert lower < 0.80
+
+    result = _gate(
+        evidence=_evidence(),
+        policy=_policy(minimum_candidate_accepted_outcome_rate=0.80),
+        candidate_quality_pass_count=82,
+        candidate_quality_trial_count=100,
+        candidate_request_count=100,
+    )
+
+    check = _floor_check(result)
+    assert check.observed_value == pytest.approx(0.82)
+    assert check.confidence_bound == pytest.approx(lower)
+    assert check.status == GateCheckStatus.REVIEW
+    assert result.decision == ChangeGateDecision.REVIEW
+
+
+def test_candidate_lower_bound_clearing_floor_can_pass() -> None:
+    # Fixture only: 0.80 is not an InferenceLedger product default.
+    result = _gate(
+        evidence=_evidence(),
+        policy=_policy(minimum_candidate_accepted_outcome_rate=0.80),
+        candidate_quality_pass_count=100,
+        candidate_quality_trial_count=100,
+        candidate_request_count=100,
+    )
+
+    check = _floor_check(result)
+    assert check.status == GateCheckStatus.PASS
+    assert check.observed_value == pytest.approx(1.0)
+    assert check.confidence_bound is not None
+    assert check.confidence_bound >= 0.80
+    assert result.decision == ChangeGateDecision.SHIP
+
+
+def test_missing_candidate_quality_evidence_is_inconclusive() -> None:
+    result = _gate(
+        evidence=_evidence(),
+        policy=_policy(minimum_candidate_accepted_outcome_rate=0.80),
+        candidate_quality_pass_count=None,
+        candidate_quality_trial_count=None,
+        candidate_request_count=100,
+    )
+
+    check = _floor_check(result)
+    assert check.status == GateCheckStatus.INCONCLUSIVE
+    assert check.evidence_status == "missing_quality_evidence"
+    assert result.decision == ChangeGateDecision.INCONCLUSIVE
+
+
+def test_partial_candidate_quality_counts_are_inconclusive() -> None:
+    result = _gate(
+        evidence=_evidence(),
+        policy=_policy(minimum_candidate_accepted_outcome_rate=0.80),
+        candidate_quality_pass_count=80,
+        candidate_quality_trial_count=None,
+        candidate_request_count=100,
+    )
+
+    check = _floor_check(result)
+    assert check.status == GateCheckStatus.INCONCLUSIVE
+    assert result.decision == ChangeGateDecision.INCONCLUSIVE
+
+
+def test_absolute_quality_fail_cannot_be_compensated_by_cost_improvement() -> None:
+    result = _gate(
+        evidence=_evidence(
+            cost=_metric("execution_cost_usd", observed=-10.0, low=-12.0, high=-8.0),
+        ),
+        policy=_policy(minimum_candidate_accepted_outcome_rate=0.80),
+        candidate_quality_pass_count=40,
+        candidate_quality_trial_count=100,
+        candidate_request_count=100,
+    )
+
+    cost_check = next(check for check in result.checks if check.metric == "execution_cost_usd")
+    floor_check = _floor_check(result)
+    assert cost_check.status == GateCheckStatus.PASS
+    assert floor_check.status == GateCheckStatus.FAIL
+    assert result.decision == ChangeGateDecision.NO_GO
+
+
+def test_relative_quality_pass_cannot_authorize_zero_absolute_quality() -> None:
+    # Mission 5 class: baseline and candidate both fail every item, so relative harm is zero.
+    result = _gate(
+        evidence=_evidence(
+            cost=_metric("execution_cost_usd", observed=-10.0, low=-12.0, high=-8.0),
+            accepted=_binary_metric(
+                "accepted_outcome_rate",
+                worsening_count=0,
+                lower_is_better=False,
+            ),
+        ),
+        policy=_policy(minimum_candidate_accepted_outcome_rate=0.80),
+        candidate_quality_pass_count=0,
+        candidate_quality_trial_count=100,
+        candidate_request_count=100,
+    )
+
+    relative = next(
+        check for check in result.checks if check.check_id == "overall:accepted_outcome_harm"
+    )
+    absolute = _floor_check(result)
+    assert relative.status == GateCheckStatus.PASS
+    assert relative.observed_value == 0.0
+    assert absolute.status == GateCheckStatus.FAIL
+    assert absolute.observed_value == 0.0
+    assert absolute.event_count == 0
+    assert absolute.trial_count == 100
+    assert result.decision == ChangeGateDecision.NO_GO
+
+
+def test_missing_absolute_quality_floor_cannot_ship() -> None:
+    result = _gate(
+        evidence=_evidence(),
+        policy=_policy(minimum_candidate_accepted_outcome_rate=None),
+    )
+
+    check = _floor_check(result)
+    assert check.status == GateCheckStatus.INCONCLUSIVE
+    assert check.threshold is None
+    assert check.evidence_status == "missing_policy"
+    assert result.decision == ChangeGateDecision.INCONCLUSIVE
+    assert result.fail_count == 0
+
+
+def test_quality_floor_validation_rejects_values_outside_unit_interval() -> None:
+    with pytest.raises(ValueError, match="minimum_candidate_accepted_outcome_rate"):
+        _policy(minimum_candidate_accepted_outcome_rate=-0.01)
+    with pytest.raises(ValueError, match="minimum_candidate_accepted_outcome_rate"):
+        _policy(minimum_candidate_accepted_outcome_rate=1.01)
+
+    payload = {
+        "max_mean_cost_delta_usd": 0.0,
+        "max_failure_harm_rate": 0.05,
+        "max_mean_successful_latency_delta_ms": 5.0,
+        "max_accepted_outcome_harm_rate": 0.05,
+        "minimum_candidate_accepted_outcome_rate": 1.5,
+    }
+    with pytest.raises(ValueError, match="minimum_candidate_accepted_outcome_rate"):
+        change_gate_policy_from_mapping(payload)
+
+
+def test_critical_segment_absolute_floor_fail_is_independent_no_go() -> None:
+    evidence = replace(_evidence(), segments=(_paired_segment(),))
+    weak_segment = replace(
+        _observed_segment(p95=100, p99=150),
+        quality_pass_count=40,
+        quality_count=100,
+        quality_pass_rate=0.4,
+        quality_coverage=1.0,
+    )
+
+    result = _gate(
+        evidence=evidence,
+        policy=_policy(
+            critical_segments=(CriticalSegmentPolicy(tag_key="risk", tag_value="high"),),
+            minimum_candidate_accepted_outcome_rate=0.80,
+        ),
+        baseline_segments=_segment_summary(_observed_segment(p95=100, p99=150)),
+        candidate_segments=_segment_summary(weak_segment),
+        candidate_quality_pass_count=100,
+        candidate_quality_trial_count=100,
+        candidate_request_count=100,
+    )
+
+    overall = _floor_check(result)
+    segment = _floor_check(result, scope="segment:risk=high")
+    assert overall.status == GateCheckStatus.PASS
+    assert segment.status == GateCheckStatus.FAIL
+    assert segment.observed_value == pytest.approx(0.40)
+    assert result.decision == ChangeGateDecision.NO_GO
+
+
+def test_missing_critical_segment_quality_evidence_is_inconclusive() -> None:
+    evidence = replace(_evidence(), segments=(_paired_segment(),))
+
+    result = _gate(
+        evidence=evidence,
+        policy=_policy(
+            critical_segments=(CriticalSegmentPolicy(tag_key="risk", tag_value="high"),),
+            minimum_candidate_accepted_outcome_rate=0.80,
+        ),
+        baseline_segments=_segment_summary(_observed_segment(p95=100, p99=150)),
+        candidate_segments=None,
+        candidate_quality_pass_count=100,
+        candidate_quality_trial_count=100,
+        candidate_request_count=100,
+    )
+
+    segment = _floor_check(result, scope="segment:risk=high")
+    assert segment.status == GateCheckStatus.INCONCLUSIVE
+    assert result.decision == ChangeGateDecision.INCONCLUSIVE
+
+
+def test_insufficient_candidate_quality_coverage_is_inconclusive() -> None:
+    result = _gate(
+        evidence=_evidence(),
+        policy=_policy(minimum_candidate_accepted_outcome_rate=0.50),
+        candidate_quality_pass_count=90,
+        candidate_quality_trial_count=90,
+        candidate_request_count=100,
+    )
+
+    check = _floor_check(result)
+    assert check.status == GateCheckStatus.INCONCLUSIVE
+    assert check.evidence_status == "insufficient_coverage"
     assert result.decision == ChangeGateDecision.INCONCLUSIVE

@@ -14,7 +14,11 @@ from .paired_comparison import (
     PairedSegmentStatisticalEvidence,
 )
 from .segmentation import SegmentEvidence, SegmentEvidenceSummary
-from .statistics import StatisticalEvidenceStatus, exact_binomial_upper_confidence_bound
+from .statistics import (
+    StatisticalEvidenceStatus,
+    exact_binomial_lower_confidence_bound,
+    exact_binomial_upper_confidence_bound,
+)
 
 
 class GateCheckStatus(StrEnum):
@@ -65,7 +69,10 @@ class ChangeGatePolicy:
     """Explicit non-compensatory policy for one baseline -> candidate change.
 
     Margins are intentionally required rather than inferred from the data. A favorable result on
-    one metric never offsets a failed or inconclusive required metric.
+    one metric never offsets a failed or inconclusive required metric. Relative accepted-outcome
+    harm and `minimum_candidate_accepted_outcome_rate` are independent required checks. Omitting
+    the absolute floor does not default it to 0.0; evaluation is inconclusive until a floor is
+    pre-registered.
     """
 
     max_mean_cost_delta_usd: float
@@ -83,6 +90,8 @@ class ChangeGatePolicy:
     minimum_operational_pair_coverage: float = 1.0
     critical_segments: tuple[CriticalSegmentPolicy, ...] = ()
     require_tail_latency_inference: bool = False
+    # None is not a silent 0.0 default; missing floor fails closed at evaluation.
+    minimum_candidate_accepted_outcome_rate: float | None = None
 
     def __post_init__(self) -> None:
         for field_name, numeric_value in (
@@ -111,6 +120,11 @@ class ChangeGatePolicy:
         ):
             if not 0 <= bounded_value <= 1:
                 raise ValueError(f"{field_name} must be between 0 and 1")
+        if self.minimum_candidate_accepted_outcome_rate is not None and (
+            not isfinite(self.minimum_candidate_accepted_outcome_rate)
+            or not 0 <= self.minimum_candidate_accepted_outcome_rate <= 1
+        ):
+            raise ValueError("minimum_candidate_accepted_outcome_rate must be between 0 and 1")
         if not 0 < self.confidence_level < 1:
             raise ValueError("confidence_level must be between 0 and 1")
         if self.minimum_bootstrap_iterations < 1_000:
@@ -145,6 +159,7 @@ def change_gate_policy_from_mapping(raw: Mapping[str, Any]) -> ChangeGatePolicy:
         "minimum_operational_pair_coverage",
         "critical_segments",
         "require_tail_latency_inference",
+        "minimum_candidate_accepted_outcome_rate",
     }
     unknown = sorted(set(payload) - allowed)
     if unknown:
@@ -176,6 +191,10 @@ def change_gate_policy_from_mapping(raw: Mapping[str, Any]) -> ChangeGatePolicy:
         minimum_operational_pair_coverage=float(payload.get("minimum_operational_pair_coverage", 1.0)),
         critical_segments=segments,
         require_tail_latency_inference=bool(payload.get("require_tail_latency_inference", False)),
+        minimum_candidate_accepted_outcome_rate=_optional_unit_interval(
+            payload.get("minimum_candidate_accepted_outcome_rate"),
+            field_name="minimum_candidate_accepted_outcome_rate",
+        ),
     )
 
 
@@ -224,6 +243,17 @@ def _required_float(raw: Mapping[str, Any], field: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"{field} must be numeric")
     return float(value)
+
+
+def _optional_unit_interval(value: object, *, field_name: str) -> float | None:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{field_name} must be numeric or null")
+    resolved = float(value)
+    if not isfinite(resolved) or not 0 <= resolved <= 1:
+        raise ValueError(f"{field_name} must be between 0 and 1")
+    return resolved
 
 
 def _optional_float(value: object) -> float | None:
@@ -280,6 +310,9 @@ def evaluate_change_gate(
     policy: ChangeGatePolicy,
     baseline_segments: SegmentEvidenceSummary | None = None,
     candidate_segments: SegmentEvidenceSummary | None = None,
+    candidate_quality_pass_count: int | None = None,
+    candidate_quality_trial_count: int | None = None,
+    candidate_request_count: int | None = None,
 ) -> ChangeGateResult:
     """Evaluate an intersection gate: every required check must independently pass to SHIP."""
     if not evidence.available:
@@ -311,6 +344,15 @@ def evaluate_change_gate(
         retries=evidence.provider_retry_count,
         policy=policy,
     )
+    checks.append(
+        _absolute_quality_floor_check(
+            scope="overall",
+            policy=policy,
+            pass_count=candidate_quality_pass_count,
+            trial_count=candidate_quality_trial_count,
+            request_count=candidate_request_count,
+        )
+    )
 
     paired_segments = {
         (segment.tag_key, segment.tag_value): segment for segment in evidence.segments
@@ -340,6 +382,32 @@ def evaluate_change_gate(
                 segment_policy=segment_policy,
                 baseline=baseline_segment_map.get(key),
                 candidate=candidate_segment_map.get(key),
+            )
+        )
+        candidate_segment = candidate_segment_map.get(key)
+        if policy.minimum_candidate_accepted_outcome_rate is None:
+            continue
+        if candidate_segment is None:
+            checks.append(
+                _inconclusive_check(
+                    check_id=f"{scope}:candidate_accepted_outcome_floor",
+                    scope=scope,
+                    metric="candidate_accepted_outcome_rate",
+                    rule=(
+                        "candidate accepted-outcome rate lower confidence bound >= "
+                        f"{policy.minimum_candidate_accepted_outcome_rate}"
+                    ),
+                    reason="critical segment candidate quality evidence is unavailable",
+                )
+            )
+            continue
+        checks.append(
+            _absolute_quality_floor_check(
+                scope=scope,
+                policy=policy,
+                pass_count=candidate_segment.quality_pass_count,
+                trial_count=candidate_segment.quality_count,
+                request_count=candidate_segment.request_count,
             )
         )
 
@@ -638,6 +706,137 @@ def _binary_harm_check(
     )
 
 
+def _absolute_quality_floor_check(
+    *,
+    scope: str,
+    policy: ChangeGatePolicy,
+    pass_count: int | None,
+    trial_count: int | None,
+    request_count: int | None,
+) -> GateCheck:
+    check_id = f"{scope}:candidate_accepted_outcome_floor"
+    floor = policy.minimum_candidate_accepted_outcome_rate
+    if floor is None:
+        return GateCheck(
+            check_id=check_id,
+            scope=scope,
+            metric="candidate_accepted_outcome_rate",
+            status=GateCheckStatus.INCONCLUSIVE,
+            rule="explicit minimum_candidate_accepted_outcome_rate is required",
+            observed_value=None,
+            threshold=None,
+            confidence_bound=None,
+            confidence_level=policy.confidence_level,
+            pair_coverage=None,
+            event_count=None,
+            trial_count=None,
+            evidence_status="missing_policy",
+            reason=(
+                "absolute candidate-quality floor is not configured; relative accepted-outcome "
+                "harm alone cannot authorize SHIP"
+            ),
+        )
+    rule = (
+        f"candidate accepted-outcome rate one-sided exact lower bound >= {floor} "
+        f"at confidence {policy.confidence_level}"
+    )
+    if (
+        pass_count is None
+        or trial_count is None
+        or trial_count < 1
+        or pass_count < 0
+        or pass_count > trial_count
+    ):
+        return GateCheck(
+            check_id=check_id,
+            scope=scope,
+            metric="candidate_accepted_outcome_rate",
+            status=GateCheckStatus.INCONCLUSIVE,
+            rule=rule,
+            observed_value=None,
+            threshold=floor,
+            confidence_bound=None,
+            confidence_level=policy.confidence_level,
+            pair_coverage=None,
+            event_count=pass_count,
+            trial_count=trial_count,
+            evidence_status="missing_quality_evidence",
+            reason="candidate accepted-outcome pass and trial counts are unavailable or invalid",
+        )
+    observed_rate = pass_count / trial_count
+    coverage = None if request_count is None or request_count < 1 else trial_count / request_count
+    if observed_rate < floor:
+        return GateCheck(
+            check_id=check_id,
+            scope=scope,
+            metric="candidate_accepted_outcome_rate",
+            status=GateCheckStatus.FAIL,
+            rule=rule,
+            observed_value=observed_rate,
+            threshold=floor,
+            confidence_bound=None,
+            confidence_level=policy.confidence_level,
+            pair_coverage=coverage,
+            event_count=pass_count,
+            trial_count=trial_count,
+            evidence_status="observed_below_floor",
+            reason=(
+                "observed candidate accepted-outcome rate is below the configured absolute floor"
+            ),
+        )
+    if coverage is None or coverage < policy.minimum_accepted_outcome_pair_coverage:
+        coverage_text = "missing" if coverage is None else f"{coverage:.6f}"
+        return GateCheck(
+            check_id=check_id,
+            scope=scope,
+            metric="candidate_accepted_outcome_rate",
+            status=GateCheckStatus.INCONCLUSIVE,
+            rule=rule,
+            observed_value=observed_rate,
+            threshold=floor,
+            confidence_bound=None,
+            confidence_level=policy.confidence_level,
+            pair_coverage=coverage,
+            event_count=pass_count,
+            trial_count=trial_count,
+            evidence_status="insufficient_coverage",
+            reason=(
+                f"candidate quality coverage {coverage_text} is below required "
+                f"{policy.minimum_accepted_outcome_pair_coverage:.6f}"
+            ),
+        )
+    lower = exact_binomial_lower_confidence_bound(
+        event_count=pass_count,
+        trial_count=trial_count,
+        confidence_level=policy.confidence_level,
+    )
+    if lower >= floor:
+        status = GateCheckStatus.PASS
+        reason = "exact one-sided lower bound meets the configured candidate quality floor"
+    else:
+        status = GateCheckStatus.REVIEW
+        reason = (
+            "observed candidate accepted-outcome rate meets the floor but the exact lower "
+            "confidence bound does not"
+        )
+    return GateCheck(
+        check_id=check_id,
+        scope=scope,
+        metric="candidate_accepted_outcome_rate",
+        status=status,
+        rule=rule,
+        observed_value=observed_rate,
+        threshold=floor,
+        confidence_bound=lower,
+        confidence_level=policy.confidence_level,
+        pair_coverage=coverage,
+        event_count=pass_count,
+        trial_count=trial_count,
+        evidence_status="exact_binomial_lower_bound",
+        reason=reason,
+    )
+
+
 def _worsening_transition_count(metric: PairedMetricEvidence) -> int:
     estimate = metric.estimate
     observed = estimate.observed_mean_difference
@@ -912,6 +1111,7 @@ def _result(
         "This is an intersection benchmark gate: favorable checks never offset failed or inconclusive required checks.",
         "SHIP means the configured replayable benchmark gate passed; it is not a production reliability or causal-effect guarantee.",
         "Observed p95/p99 checks are descriptive hard guards unless a future tail-inference method is explicitly supplied.",
+        "Relative accepted-outcome harm and absolute candidate-quality floor are independent required checks.",
     )
     return ChangeGateResult(
         decision=decision,
