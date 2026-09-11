@@ -17,6 +17,7 @@ from inference_engine.benchmarking.openrouter_billing import (
     OpenRouterBillingError,
     conservative_request_cost_usd,
     load_frozen_tariff,
+    reconstruct_openrouter_cost,
 )
 from inference_engine.benchmarking.openrouter_billing_run import (
     PollPolicy,
@@ -101,46 +102,64 @@ def _chat_body(
     prompt_tokens: int = 80,
     provider: str = "OpenAI",
     generation_id: str = "gen-test-1",
+    response_upstream_cost: str | None = None,
 ) -> bytes:
+    usage = {
+        "prompt_tokens": prompt_tokens,
+        "completion_tokens": 2,
+        "total_tokens": prompt_tokens + 2,
+        "cost": cost,
+        "prompt_tokens_details": {"cached_tokens": 0},
+    }
+    if response_upstream_cost is not None:
+        usage["cost_details"] = {"upstream_inference_cost": response_upstream_cost}
     payload = {
         "id": generation_id,
+        "object": "chat.completion",
         "model": REQUESTED_MODEL,
         "provider": provider,
-        "usage": {
-            "prompt_tokens": prompt_tokens,
-            "completion_tokens": 2,
-            "total_tokens": prompt_tokens + 2,
-            "cost": cost,
-            "prompt_tokens_details": {"cached_tokens": 0},
-        },
+        "usage": usage,
         "choices": [{"index": 0, "finish_reason": "stop", "message": {"content": "OK"}}],
     }
     return json.dumps(payload).encode("utf-8")
+
+
+def _upstream_json_number(value: str | None) -> int | str | None:
+    if value is None:
+        return None
+    if value == "0":
+        return 0
+    return value
 
 
 def _generation_body(
     *,
     total_cost: str = "0.0001212",
     prompt_tokens: int = 80,
+    tokens_prompt: int | None = None,
+    native_tokens_prompt: int | None = None,
     provider_name: str = "OpenAI",
     generation_id: str = "gen-test-1",
+    streamed: bool = True,
+    upstream_inference_cost: str | None = "0",
 ) -> bytes:
     payload = {
         "data": {
             "id": generation_id,
             "model": REQUESTED_MODEL,
             "provider_name": provider_name,
-            "tokens_prompt": prompt_tokens,
+            "tokens_prompt": prompt_tokens if tokens_prompt is None else tokens_prompt,
             "tokens_completion": 2,
-            "native_tokens_prompt": prompt_tokens,
+            "native_tokens_prompt": prompt_tokens if native_tokens_prompt is None else native_tokens_prompt,
             "native_tokens_completion": 2,
             "native_tokens_cached": 0,
             "total_cost": total_cost,
-            "upstream_inference_cost": None,
+            "upstream_inference_cost": _upstream_json_number(upstream_inference_cost),
             "service_tier": None,
             "finish_reason": "stop",
             "upstream_id": "chatcmpl-test",
             "is_byok": False,
+            "streamed": streamed,
         }
     }
     return json.dumps(payload).encode("utf-8")
@@ -203,7 +222,9 @@ def test_generation_metadata_retries_get_only() -> None:
     assert clock.sleeps == [0.5]
 
 
-def _init_experiment_repo(tmp_path: Path, *, item_count: int = 1) -> tuple[Path, Path, Path]:
+def _init_experiment_repo(
+    tmp_path: Path, *, item_count: int = 1, reconciliation_semantics: str | None = None
+) -> tuple[Path, Path, Path]:
     root = _GIT_TMP / tmp_path.name
     if root.exists():
         shutil.rmtree(root)
@@ -289,6 +310,8 @@ def _init_experiment_repo(tmp_path: Path, *, item_count: int = 1) -> tuple[Path,
             },
         },
     }
+    if reconciliation_semantics is not None:
+        spec["reconciliation_semantics"] = reconciliation_semantics
     spec_path = root / "experiment.json"
     spec_path.write_text(json.dumps(spec, indent=2) + "\n", encoding="utf-8")
     _git(root, "add", "experiment.json", "pricing-source.json", "workload.jsonl")
@@ -440,8 +463,125 @@ def test_historical_mission_artifacts_remain_untouched() -> None:
     mission4 = REPO_ROOT / "benchmarks/reports/local-json-mode-20260911/decision.json"
     mission5 = REPO_ROOT / "benchmarks/reports/ifstruct-json-mode-20260911/decision.json"
     mission6a = REPO_ROOT / "docs/10_PROVIDER_BILLING_VALIDATION_PROTOCOL.md"
+    mission6b = REPO_ROOT / "benchmarks/reports/openrouter-billing-reconciliation-6b-20260911T220449Z/decision.json"
     assert mission4.is_file()
     assert mission5.is_file()
     assert mission6a.is_file()
     assert "GATEWAY_BILLING_VALIDATION" not in mission4.read_text(encoding="utf-8")
     assert "VALIDATED_MATCH" not in mission5.read_text(encoding="utf-8")
+    decision = json.loads(mission6b.read_text(encoding="utf-8"))
+    assert decision["classification"] == "VALIDATED_MISMATCH"
+
+
+def _matching_cost(prompt_tokens: int = 80) -> str:
+    tariff = load_frozen_tariff(
+        {
+            "provider": "openrouter",
+            "model": REQUESTED_MODEL,
+            "pricing_table_version": "openrouter-gpt-4o-mini-2024-07-18-2026-09-11",
+            "pricing_observed_at": "2026-09-11T22:02:53.267052+00:00",
+            "source_url": "https://openrouter.ai/api/v1/models/openai/gpt-4o-mini-2024-07-18/endpoints",
+            "rates_usd": {
+                "input_per_token": "0.00000015",
+                "cached_input_per_token": "0.000000075",
+                "output_per_token": "0.0000006",
+                "cache_write_per_token": None,
+            },
+        }
+    )
+    cost = reconstruct_openrouter_cost(
+        prompt_tokens=prompt_tokens,
+        completion_tokens=2,
+        cached_input_tokens=0,
+        cache_write_tokens=0,
+        tariff=tariff,
+    )
+    assert cost is not None
+    return format(cost, "f")
+
+
+def test_v1_semantics_still_mismatch_when_tokens_prompt_differs(tmp_path: Path) -> None:
+    repo, spec_path, output_dir = _init_experiment_repo(tmp_path)
+    raw_dir = tmp_path / "raw-outside"
+    cost = _matching_cost(80)
+    transport = ScriptedTransport(
+        responses=[
+            HttpResponse(status_code=200, body=_key_body(usage="0")),
+            HttpResponse(
+                status_code=200,
+                body=_chat_body(cost=cost, prompt_tokens=80, response_upstream_cost=cost),
+            ),
+            HttpResponse(
+                status_code=200,
+                body=_generation_body(
+                    total_cost=cost,
+                    prompt_tokens=80,
+                    tokens_prompt=64,
+                    native_tokens_prompt=80,
+                    upstream_inference_cost="0",
+                ),
+            ),
+            HttpResponse(status_code=200, body=_key_body(usage=cost, remaining="0.0498788")),
+        ]
+    )
+    result = run_openrouter_billing_experiment(
+        spec_path=spec_path,
+        output_dir=output_dir,
+        raw_dir=raw_dir,
+        repo_root=repo,
+        transport=transport,
+        env={"OPENROUTER_API_KEY": "test-key"},
+        clock=FakeClock(),
+        execute_paid=True,
+    )
+    rules = {item["rule_id"]: item["status"] for item in result["rules"]}
+    assert result["reconciliation_semantics"] == "v1"
+    assert rules["R1"] == "MISMATCH"
+    assert result["classification"] == "VALIDATED_MISMATCH"
+    assert result["attempts"][0]["response_upstream_inference_cost"] == cost
+    assert result["attempts"][0]["generation_upstream_inference_cost"] == "0"
+    assert result["streamed_field_interpretation"]["proves_client_visible_streaming"] is False
+    assert result["streamed_field_interpretation"]["classification"] == "PROVIDER_METADATA_CONTRACT_ANOMALY"
+
+
+def test_v2_semantics_does_not_mismatch_unknown_tokens_prompt(tmp_path: Path) -> None:
+    repo, spec_path, output_dir = _init_experiment_repo(tmp_path, reconciliation_semantics="v2")
+    raw_dir = tmp_path / "raw-outside"
+    cost = _matching_cost(80)
+    transport = ScriptedTransport(
+        responses=[
+            HttpResponse(status_code=200, body=_key_body(usage="0")),
+            HttpResponse(
+                status_code=200,
+                body=_chat_body(cost=cost, prompt_tokens=80, response_upstream_cost=cost),
+            ),
+            HttpResponse(
+                status_code=200,
+                body=_generation_body(
+                    total_cost=cost,
+                    prompt_tokens=80,
+                    tokens_prompt=64,
+                    native_tokens_prompt=80,
+                    upstream_inference_cost="0",
+                ),
+            ),
+            HttpResponse(status_code=200, body=_key_body(usage=cost, remaining="0.0498788")),
+        ]
+    )
+    result = run_openrouter_billing_experiment(
+        spec_path=spec_path,
+        output_dir=output_dir,
+        raw_dir=raw_dir,
+        repo_root=repo,
+        transport=transport,
+        env={"OPENROUTER_API_KEY": "test-key"},
+        clock=FakeClock(),
+        execute_paid=True,
+    )
+    rules = {item["rule_id"]: item["status"] for item in result["rules"]}
+    assert result["reconciliation_semantics"] == "v2"
+    assert rules["R1"] == "MATCH"
+    assert rules["R2"] == "MATCH"
+    assert result["classification"] == "VALIDATED_MATCH"
+    assert result["response_upstream_inference_cost_sum"] == cost
+    assert result["generation_upstream_inference_cost_sum"] == "0"
