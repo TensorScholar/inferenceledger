@@ -65,7 +65,6 @@ from .openrouter_billing import (
     reconcile_reconstructed_vs_response_r2,
     reconcile_response_vs_generation_cost_r3,
     reconcile_sum_vs_key_delta,
-    reconcile_tokens_r1,
     reconstruct_openrouter_cost,
     require_conservative_budget,
     require_experiment_id,
@@ -78,6 +77,13 @@ from .openrouter_billing import (
     sanitize_key_payload,
     utc_now_iso,
     write_private_bytes,
+)
+from .openrouter_evidence_semantics import (
+    StreamedFieldClassification,
+    StreamedFieldInterpretation,
+    interpret_generation_streamed_field,
+    resolve_reconciliation_semantics,
+    select_r1_reconciler,
 )
 
 _DEFAULT_TIMEOUT_SECONDS = 60.0
@@ -122,6 +128,8 @@ class AttemptRecord:
     reconstructed_cost: Decimal | None
     generation_total_cost: Decimal | None
     upstream_inference_cost: Decimal | None
+    response_upstream_inference_cost: Decimal | None
+    generation_upstream_inference_cost: Decimal | None
     cache_discount: Decimal | None
     is_byok: bool | None
     attempt_status: str
@@ -166,6 +174,7 @@ def validate_experiment_spec(spec: Mapping[str, Any]) -> None:
         raise OpenRouterBillingError("provider_order must be exactly ['openai']")
     if runtime.get("stream") is not False:
         raise OpenRouterBillingError("streaming is forbidden")
+    resolve_reconciliation_semantics(spec)
     if runtime.get("response_cache_opt_in") is not False:
         raise OpenRouterBillingError("OpenRouter response-cache opt-in is forbidden")
     if runtime.get("service_tier") not in {None, "default"}:
@@ -306,6 +315,7 @@ def run_openrouter_billing_experiment(
     tariff = load_frozen_tariff(_load_json_object(Path(str(spec["pricing"]["path"]))))
     require_conservative_budget(tariff, spend)
     poll_policy = load_poll_policy(spec["poll_policy"])
+    semantics = resolve_reconciliation_semantics(spec)
     runtime = spec["runtime"]
     max_tokens = int(runtime["max_tokens"])
     if env_key_presence(env) != "PRESENT":
@@ -508,13 +518,21 @@ def run_openrouter_billing_experiment(
     reconstructed_costs = [
         item.reconstructed_cost for item in attempts if item.reconstructed_cost is not None
     ]
-    upstream_costs = [
-        item.upstream_inference_cost for item in attempts if item.upstream_inference_cost is not None
+    generation_upstream_costs = [
+        item.generation_upstream_inference_cost
+        for item in attempts
+        if item.generation_upstream_inference_cost is not None
+    ]
+    response_upstream_costs = [
+        item.response_upstream_inference_cost
+        for item in attempts
+        if item.response_upstream_inference_cost is not None
     ]
     sum_c = _sum_optional(successful_costs)
     sum_d = _sum_optional(generation_costs)
     sum_b = _sum_optional(reconstructed_costs)
-    sum_f = _sum_optional(upstream_costs)
+    sum_f_generation = _sum_optional(generation_upstream_costs)
+    sum_f_response = _sum_optional(response_upstream_costs)
 
     targets = [value for value in (sum_c, sum_d) if value is not None]
     post_raw, post_payload, delta_e, settled = poll_key_until_settled(
@@ -541,7 +559,9 @@ def run_openrouter_billing_experiment(
         key_delta=delta_e,
         settled=settled,
         other_traffic=other_traffic,
+        semantics=semantics,
     )
+    streamed_interpretation = _streamed_field_summary(sanitized_chats, sanitized_generations)
     completed = len(attempts)
     successful = sum(1 for item in attempts if item.attempt_status == "succeeded")
     classification = classify_experiment(
@@ -604,13 +624,26 @@ def run_openrouter_billing_experiment(
         "response_cost_sum": format_decimal(sum_c) if sum_c is not None else None,
         "generation_total_cost_sum": format_decimal(sum_d) if sum_d is not None else None,
         "key_usage_delta": format_decimal(delta_e),
-        "upstream_inference_cost_sum": format_decimal(sum_f) if sum_f is not None else None,
+        "upstream_inference_cost_sum": (
+            format_decimal(sum_f_generation) if sum_f_generation is not None else None
+        ),
+        "generation_upstream_inference_cost_sum": (
+            format_decimal(sum_f_generation) if sum_f_generation is not None else None
+        ),
+        "response_upstream_inference_cost_sum": (
+            format_decimal(sum_f_response) if sum_f_response is not None else None
+        ),
         "key_usage_settled": settled,
         "other_traffic_suspected": other_traffic,
+        "reconciliation_semantics": semantics,
         "rules": [_rule_dict(rule) for rule in rules],
+        "streamed_field_interpretation": streamed_interpretation,
         "upstream_cost_interpretation": (
-            "FACT: OpenRouter-reported upstream_inference_cost only. "
-            "NOT independent OpenAI billing. Layer G and final invoice are NOT OBSERVED."
+            "FACT: OpenRouter reports two upstream-cost surfaces. "
+            "generation.upstream_inference_cost and response usage.cost_details."
+            "upstream_inference_cost are stored separately and are not a required "
+            "financial gate. NOT independent OpenAI billing. Layer G and final invoice "
+            "are NOT OBSERVED."
         ),
         "spend_within_software_guard": (
             (sum_c is not None and sum_c < SOFTWARE_GUARD_USD) or (sum_c is None and cumulative < SOFTWARE_GUARD_USD)
@@ -710,6 +743,8 @@ def _interpret_chat_response(
             reconstructed_cost=None,
             generation_total_cost=None,
             upstream_inference_cost=None,
+            response_upstream_inference_cost=None,
+            generation_upstream_inference_cost=None,
             cache_discount=None,
             is_byok=None,
             attempt_status="failed",
@@ -778,7 +813,9 @@ def _interpret_chat_response(
         response_cost=usage.cost if usage else None,
         reconstructed_cost=reconstructed,
         generation_total_cost=None,
-        upstream_inference_cost=usage.upstream_inference_cost if usage else None,
+        upstream_inference_cost=None,
+        response_upstream_inference_cost=usage.upstream_inference_cost if usage else None,
+        generation_upstream_inference_cost=None,
         cache_discount=None,
         is_byok=usage.is_byok if usage else None,
         attempt_status="succeeded" if succeeded else "failed",
@@ -811,10 +848,10 @@ def _with_generation(
     if data.get("is_byok") is True:
         stop_reason = "byok_traffic"
     generation_cost = optional_decimal(data.get("total_cost"), field="total_cost") if "total_cost" in data else None
-    upstream_cost = (
+    generation_upstream = (
         optional_decimal(data.get("upstream_inference_cost"), field="upstream_inference_cost")
         if "upstream_inference_cost" in data
-        else record.upstream_inference_cost
+        else None
     )
     cache_discount = (
         optional_decimal(data.get("cache_discount"), field="cache_discount") if "cache_discount" in data else None
@@ -848,7 +885,9 @@ def _with_generation(
         response_cost=record.response_cost,
         reconstructed_cost=record.reconstructed_cost,
         generation_total_cost=generation_cost,
-        upstream_inference_cost=upstream_cost,
+        upstream_inference_cost=generation_upstream,
+        response_upstream_inference_cost=record.response_upstream_inference_cost,
+        generation_upstream_inference_cost=generation_upstream,
         cache_discount=cache_discount,
         is_byok=True if data.get("is_byok") is True else record.is_byok,
         attempt_status="succeeded" if succeeded else "failed",
@@ -874,7 +913,9 @@ def _run_rules(
     key_delta: Decimal | None,
     settled: bool,
     other_traffic: bool,
+    semantics: str,
 ) -> list[RuleResult]:
+    r1_reconcile = select_r1_reconciler(semantics)
     r1_statuses: list[RuleResult] = []
     r2_statuses: list[RuleResult] = []
     r3_statuses: list[RuleResult] = []
@@ -893,11 +934,11 @@ def _run_rules(
                 cache_write_tokens=attempt.cache_write_tokens,
                 reasoning_tokens=attempt.reasoning_tokens,
                 cost=attempt.response_cost,
-                upstream_inference_cost=attempt.upstream_inference_cost,
+                upstream_inference_cost=attempt.response_upstream_inference_cost,
                 is_byok=attempt.is_byok,
             )
         r1_statuses.append(
-            reconcile_tokens_r1(
+            r1_reconcile(
                 response=usage,
                 generation=generation_data if isinstance(generation_data, Mapping) else None,
             )
@@ -1087,7 +1128,9 @@ def _decision_markdown(report: Mapping[str, Any], spec: Mapping[str, Any]) -> st
         f"- Reconstructed cost sum B: `{report['reconstructed_cost_sum']}`",
         f"- Generation total_cost sum D: `{report['generation_total_cost_sum']}`",
         f"- Key usage delta E: `{report['key_usage_delta']}`",
-        f"- Reported upstream cost sum F: `{report['upstream_inference_cost_sum']}`",
+        f"- Generation upstream_inference_cost sum: `{report.get('generation_upstream_inference_cost_sum')}`",
+        f"- Response cost_details.upstream_inference_cost sum: `{report.get('response_upstream_inference_cost_sum')}`",
+        f"- Reconciliation semantics: `{report.get('reconciliation_semantics')}`",
         f"- Direct OpenAI billing validated: `{report['direct_openai_billing_validated']}`",
         f"- Final invoice validated: `{report['final_invoice_validated']}`",
         "",
@@ -1096,7 +1139,19 @@ def _decision_markdown(report: Mapping[str, Any], spec: Mapping[str, Any]) -> st
     ]
     for rule in report["rules"]:
         lines.append(f"- `{rule['rule_id']}`: `{rule['status']}` — {rule['reason']}")
-    lines.extend(["", "## Upstream cost F", "", str(report["upstream_cost_interpretation"]), ""])
+    lines.extend(["", "## Upstream cost surfaces", "", str(report["upstream_cost_interpretation"]), ""])
+    streamed = report.get("streamed_field_interpretation")
+    if isinstance(streamed, Mapping):
+        lines.extend(
+            [
+                "## Streamed metadata",
+                "",
+                f"- classification: `{streamed.get('classification')}`",
+                f"- proves_client_visible_streaming: `{streamed.get('proves_client_visible_streaming')}`",
+                f"- reason: {streamed.get('reason')}",
+                "",
+            ]
+        )
     return "\n".join(lines)
 
 
@@ -1137,6 +1192,8 @@ def _failed_attempt(
         reconstructed_cost=None,
         generation_total_cost=None,
         upstream_inference_cost=None,
+        response_upstream_inference_cost=None,
+        generation_upstream_inference_cost=None,
         cache_discount=None,
         is_byok=None,
         attempt_status="failed",
@@ -1289,13 +1346,78 @@ def _attempt_dict(item: AttemptRecord) -> dict[str, Any]:
             format_decimal(item.generation_total_cost) if item.generation_total_cost is not None else None
         ),
         "upstream_inference_cost": (
-            format_decimal(item.upstream_inference_cost) if item.upstream_inference_cost is not None else None
+            format_decimal(item.generation_upstream_inference_cost)
+            if item.generation_upstream_inference_cost is not None
+            else None
+        ),
+        "response_upstream_inference_cost": (
+            format_decimal(item.response_upstream_inference_cost)
+            if item.response_upstream_inference_cost is not None
+            else None
+        ),
+        "generation_upstream_inference_cost": (
+            format_decimal(item.generation_upstream_inference_cost)
+            if item.generation_upstream_inference_cost is not None
+            else None
         ),
         "attempt_status": item.attempt_status,
         "charged": item.charged,
         "stop_reason": item.stop_reason,
         "raw_response_sha256": item.raw_response_sha256,
         "raw_generation_sha256": item.raw_generation_sha256,
+    }
+
+
+def _streamed_field_summary(
+    chats: Sequence[Mapping[str, Any]],
+    generations: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    by_item = {
+        str(item.get("workload_item_id")): item
+        for item in generations
+        if isinstance(item, Mapping) and item.get("workload_item_id") is not None
+    }
+    interpretations: list[StreamedFieldInterpretation] = []
+    for chat in chats:
+        if not isinstance(chat, Mapping):
+            continue
+        item_id = chat.get("workload_item_id")
+        generation = by_item.get(str(item_id), {})
+        data = generation.get("data") if isinstance(generation.get("data"), Mapping) else {}
+        streamed_raw = data.get("streamed") if isinstance(data, Mapping) else None
+        streamed = streamed_raw if isinstance(streamed_raw, bool) else None
+        object_raw = chat.get("object")
+        response_object = object_raw if isinstance(object_raw, str) else None
+        interpretations.append(
+            interpret_generation_streamed_field(
+                requested_stream=False,
+                response_object=response_object,
+                generation_streamed=streamed,
+            )
+        )
+    if any(
+        item.classification is StreamedFieldClassification.PROVIDER_METADATA_CONTRACT_ANOMALY
+        for item in interpretations
+    ):
+        chosen = next(
+            item
+            for item in interpretations
+            if item.classification is StreamedFieldClassification.PROVIDER_METADATA_CONTRACT_ANOMALY
+        )
+    elif interpretations:
+        chosen = interpretations[0]
+    else:
+        chosen = interpret_generation_streamed_field(
+            requested_stream=False,
+            response_object=None,
+            generation_streamed=None,
+        )
+    return {
+        "classification": chosen.classification.value,
+        "proves_client_visible_streaming": False,
+        "requested_stream": False,
+        "reason": chosen.reason,
+        "item_count": len(interpretations),
     }
 
 

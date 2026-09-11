@@ -755,6 +755,7 @@ def reconcile_tokens_r1(
     response: ResponseUsage | None,
     generation: Mapping[str, Any] | None,
 ) -> RuleResult:
+    """Historical Mission 6B-OR R1 (v1). Do not change; v2 lives in evidence semantics."""
     if response is None or generation is None:
         return RuleResult(
             rule_id="R1",
