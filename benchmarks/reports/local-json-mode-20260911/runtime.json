@@ -1,0 +1,10 @@
+{
+  "captured_at_utc": "2026-09-11T00:30:00+00:00",
+  "litellm_version": "1.100.1",
+  "ollama_version": "0.34.0",
+  "model_argument": "ollama/gemma3:270m",
+  "model_digest_prefix": "e7d36fb2c3b3293c",
+  "endpoint": "http://127.0.0.1:11434",
+  "host_arch": "arm64",
+  "runtime_note": "Apple M2 / Metal local Ollama. LiteLLM installed only in an isolated environment outside the repository."
+}

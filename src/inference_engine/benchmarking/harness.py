@@ -5,6 +5,7 @@ from dataclasses import asdict, dataclass
 from hashlib import sha256
 from pathlib import Path
 
+from ..domain.models.execution import CostEvidenceKind
 from ..infrastructure.telemetry.request_log import RequestTrace, RouteTrace
 from .eval import EvalSpec, parse_eval_spec
 
@@ -142,7 +143,7 @@ def summarize_traces(
         sum(trace.estimated_cost_usd or 0.0 for trace in traces) if cost_evidence_complete else None
     )
     limitations = [
-        "Known cost is calculated from observed provider usage and the repository pricing table; it is not provider invoice proof.",
+        _cost_origin_limitation(traces),
         "Quality scoring is deterministic and limited to workload-declared validators.",
         "Do not claim savings unless comparison quality remains acceptable.",
     ]
@@ -343,3 +344,25 @@ def _file_sha256(path: Path) -> str | None:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def _cost_origin_limitation(traces: list[RequestTrace]) -> str:
+    kinds = {
+        attempt.cost_evidence
+        for trace in traces
+        for attempt in trace.provider_attempts
+    }
+    if kinds == {CostEvidenceKind.REPORTED_BY_EXECUTION_STACK}:
+        return (
+            "Known cost is reported by the execution stack; it is not InferenceLedger "
+            "pricing-table reconstruction and not provider invoice proof."
+        )
+    if kinds == {CostEvidenceKind.CALCULATED_FROM_USAGE} or not kinds:
+        return (
+            "Known cost is calculated from observed provider usage and the repository pricing table; "
+            "it is not provider invoice proof."
+        )
+    return (
+        "Attempt-level cost evidence is mixed, unknown, or incomplete; do not treat aggregate cost "
+        "as a single pricing authority or as provider invoice proof."
+    )

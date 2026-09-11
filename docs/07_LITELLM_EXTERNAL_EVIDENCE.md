@@ -59,6 +59,16 @@ The real payload exposed one compatibility defect: the previous canonical cache 
 
 This pilot supports only the narrow claim that one real local LiteLLM runtime payload can be captured and reconstructed by InferenceLedger. It does not establish callback completeness, streaming behavior, retry/fallback behavior, provider invoice equivalence, cloud-provider reliability, production readiness, commercial validity, or general statistical validity.
 
+## First baseline → candidate decision experiment
+
+**Experiment date:** 2026-09-11 UTC  
+**Evidence class:** FACT — local LiteLLM/Ollama execution-backed Change Gate decision; not provider-invoice or commercial evidence  
+**Decision:** `INCONCLUSIVE`
+
+The first migration loop used a versioned SYNTHETIC JSON-contract workload (`json-contract-synthetic-v1`, SHA-256 `04157fc5e5c084c25c7705c6f729b5697f3667ed2086d2291fdcb3762a039933`) and compared prompt-only JSON instructions against LiteLLM `response_format={"type":"json_object"}` on `ollama/gemma3:270m`. Pairing used `workload_item_id` with 32/32 coverage. Cost remained `REPORTED_BY_EXECUTION_STACK` local zeros. The pre-registered non-compensatory Change Gate did not SHIP: zero-variance reported cost and attempt/retry deltas are statistically inconclusive, and 0/32 binary-harm upper bounds cross the 5% policy. Canonical artifacts live in [local-json-mode-20260911](../benchmarks/reports/local-json-mode-20260911/decision.md).
+
+This experiment does **not** establish invoice correctness, production reliability, customer-workload validity, or commercial readiness.
+
 ## Monetary evidence semantics
 
 `response_cost` is imported as:
