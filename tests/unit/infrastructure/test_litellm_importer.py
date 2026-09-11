@@ -12,6 +12,7 @@ from inference_engine.infrastructure.importers.litellm import (
     LITELLM_STANDARD_LOGGING_SOURCE,
     LiteLLMImportError,
     import_litellm_standard_logging_chain,
+    sanitize_standard_logging_payload,
 )
 from inference_engine.infrastructure.telemetry.request_log import JsonlRequestLog
 
@@ -367,3 +368,17 @@ def test_temporally_ambiguous_or_overlapping_trace_is_rejected() -> None:
                 ),
             ]
         )
+
+
+def test_sanitize_redacts_prompt_and_response_not_evidence_fields() -> None:
+    payload = _payload()
+    payload["messages"] = [{"role": "user", "content": "secret prompt"}]
+    payload["response"] = {"choices": [{"message": {"content": "secret answer"}}]}
+
+    sanitized = sanitize_standard_logging_payload(payload)
+
+    assert sanitized["id"] == "record-1"
+    assert sanitized["trace_id"] == "trace-1"
+    assert sanitized["response_cost"] == 0.0012
+    assert sanitized["messages"] == [{"role": "user", "content": "[REDACTED_PROMPT]"}]
+    assert sanitized["response"] == "[REDACTED_RESPONSE]"
