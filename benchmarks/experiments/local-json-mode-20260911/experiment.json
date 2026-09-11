@@ -3,6 +3,15 @@
   "locked_at_utc": "2026-09-11T00:00:00+00:00",
   "classification": "SYNTHETIC",
   "status": "PRE_REGISTERED_BEFORE_EXECUTION",
+  "pre_registration_git_proof": {
+    "evidence_class": "INSUFFICIENT_EVIDENCE",
+    "git_proven": false,
+    "declared_status_preserved": "PRE_REGISTERED_BEFORE_EXECUTION",
+    "original_spec_sha256": "feb7f9ab2c6e11feaca2aa65a19eeccef50dc7f5f65318c7ee2666402d8196c0",
+    "first_git_commit_sha": "67825bb5e533fe9e301fc7a29b1ae741affbbc75",
+    "first_git_commit_committed_at_utc": "2026-09-11T00:12:06+00:00",
+    "reason": "The specification declared PRE_REGISTERED_BEFORE_EXECUTION, but the specification and result artifacts first entered Git history together in commit 67825bb5e533fe9e301fc7a29b1ae741affbbc75 at 2026-09-11T00:12:06Z, after source telemetry latest endTime 2026-09-11T00:07:38.755322Z. Git cannot independently prove the policy was immutable before execution. declared locked_at_utc is self-declared."
+  },
   "product_question": "Should InferenceLedger treat enabling LiteLLM/Ollama JSON mode as an acceptable execution-policy change for this JSON-contract synthetic workload?",
   "workload": {
     "path": "benchmarks/workloads/json-contract-synthetic-v1.jsonl",
