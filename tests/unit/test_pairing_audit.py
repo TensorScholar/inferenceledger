@@ -67,6 +67,7 @@ def test_experiment_policy_json_loads_without_unknown_fields() -> None:
     assert policy.require_tail_latency_inference is False
     assert policy.critical_segments[0].tag_key == "output_contract"
     assert policy.critical_segments[0].tag_value == "json"
+    assert policy.minimum_candidate_accepted_outcome_rate is None
 
 
 def test_unknown_policy_fields_are_rejected(tmp_path: Path) -> None:

@@ -236,6 +236,14 @@ def test_decide_change_writes_reconstructable_bundle(tmp_path: Path) -> None:
     assert pairing["matched_pair_count"] == 2
     assert pairing["ambiguous"] is False
     assert decision["final_decision"] == gate["decision"]
+    floor_check = next(
+        check
+        for check in gate["checks"]
+        if check["check_id"] == "overall:candidate_accepted_outcome_floor"
+    )
+    assert floor_check["status"] == "inconclusive"
+    assert floor_check["threshold"] is None
+    assert gate["decision"] == "inconclusive"
     assert decision["pre_registration"]["spec_committed_and_clean"] is True
     assert decision["pre_registration"]["git_proven_before_execution"] is False
     assert decision["pre_registration"]["evidence_class"] == "INSUFFICIENT_EVIDENCE"

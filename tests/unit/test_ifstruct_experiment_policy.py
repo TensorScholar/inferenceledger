@@ -27,4 +27,6 @@ def test_pre_registered_ifstruct_policy_omits_operational_deltas() -> None:
     assert policy.max_accepted_outcome_harm_rate == 0.05
     assert policy.max_mean_provider_attempt_delta is None
     assert policy.max_mean_provider_retry_delta is None
+    assert policy.minimum_candidate_accepted_outcome_rate is None
+    assert "minimum_candidate_accepted_outcome_rate" not in experiment["change_gate_policy"]
     assert policy.critical_segments[0].tag_key == "output_contract"
