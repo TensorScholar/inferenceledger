@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, replace
 from hashlib import sha256
@@ -74,6 +75,98 @@ def write_paired_run_evidence(evidence: PairedRunStatisticalEvidence, path: Path
     """Persist a deterministic JSON evidence artifact."""
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(asdict(evidence), indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+@dataclass(frozen=True)
+class PairingAudit:
+    """Explicit workload_item_id pairing inventory. Ambiguity is reported, never repaired."""
+
+    baseline_count: int
+    candidate_count: int
+    matched_pair_count: int
+    unmatched_baseline_item_ids: tuple[str, ...]
+    unmatched_candidate_item_ids: tuple[str, ...]
+    duplicate_baseline_item_ids: tuple[str, ...]
+    duplicate_candidate_item_ids: tuple[str, ...]
+    duplicate_baseline_request_ids: tuple[str, ...]
+    duplicate_candidate_request_ids: tuple[str, ...]
+    coverage: float
+    ambiguous: bool
+    fail_closed_reason: str | None
+
+
+def audit_workload_pairing(
+    *,
+    baseline_contexts: list[BenchmarkRequestContext],
+    candidate_contexts: list[BenchmarkRequestContext],
+) -> PairingAudit:
+    """Audit pairing by immutable workload_item_id, never request UUID or execution order."""
+    baseline_item_ids = [context.workload_item_id for context in baseline_contexts]
+    candidate_item_ids = [context.workload_item_id for context in candidate_contexts]
+    baseline_request_ids = [context.request_id for context in baseline_contexts]
+    candidate_request_ids = [context.request_id for context in candidate_contexts]
+
+    duplicate_baseline_item_ids = _duplicate_values(baseline_item_ids)
+    duplicate_candidate_item_ids = _duplicate_values(candidate_item_ids)
+    duplicate_baseline_request_ids = _duplicate_values(baseline_request_ids)
+    duplicate_candidate_request_ids = _duplicate_values(candidate_request_ids)
+
+    baseline_set = set(baseline_item_ids)
+    candidate_set = set(candidate_item_ids)
+    unmatched_baseline = tuple(sorted(baseline_set - candidate_set))
+    unmatched_candidate = tuple(sorted(candidate_set - baseline_set))
+    matched = tuple(sorted(baseline_set & candidate_set))
+    union_count = len(baseline_set | candidate_set)
+    coverage = (len(matched) / union_count) if union_count else 0.0
+
+    reasons: list[str] = []
+    if duplicate_baseline_item_ids:
+        reasons.append(f"duplicate baseline workload_item_id values: {list(duplicate_baseline_item_ids)}")
+    if duplicate_candidate_item_ids:
+        reasons.append(
+            f"duplicate candidate workload_item_id values: {list(duplicate_candidate_item_ids)}"
+        )
+    if duplicate_baseline_request_ids:
+        reasons.append(f"duplicate baseline request_id values: {list(duplicate_baseline_request_ids)}")
+    if duplicate_candidate_request_ids:
+        reasons.append(
+            f"duplicate candidate request_id values: {list(duplicate_candidate_request_ids)}"
+        )
+    if unmatched_baseline or unmatched_candidate:
+        reasons.append(
+            "unmatched workload_item_id values; "
+            f"baseline_only={list(unmatched_baseline)}, candidate_only={list(unmatched_candidate)}"
+        )
+    if len(baseline_contexts) != len(baseline_set):
+        reasons.append("baseline pairing cannot proceed while duplicate workload item ids exist")
+    if len(candidate_contexts) != len(candidate_set):
+        reasons.append("candidate pairing cannot proceed while duplicate workload item ids exist")
+
+    fail_closed_reason = None if not reasons else "; ".join(reasons)
+    return PairingAudit(
+        baseline_count=len(baseline_contexts),
+        candidate_count=len(candidate_contexts),
+        matched_pair_count=len(matched),
+        unmatched_baseline_item_ids=unmatched_baseline,
+        unmatched_candidate_item_ids=unmatched_candidate,
+        duplicate_baseline_item_ids=duplicate_baseline_item_ids,
+        duplicate_candidate_item_ids=duplicate_candidate_item_ids,
+        duplicate_baseline_request_ids=duplicate_baseline_request_ids,
+        duplicate_candidate_request_ids=duplicate_candidate_request_ids,
+        coverage=coverage,
+        ambiguous=fail_closed_reason is not None,
+        fail_closed_reason=fail_closed_reason,
+    )
+
+
+def write_pairing_audit(audit: PairingAudit, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(asdict(audit), indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def _duplicate_values(values: list[str]) -> tuple[str, ...]:
+    counts = Counter(values)
+    return tuple(sorted(value for value, count in counts.items() if count > 1))
 
 
 @dataclass(frozen=True)

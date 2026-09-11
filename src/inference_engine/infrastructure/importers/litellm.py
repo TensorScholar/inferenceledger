@@ -298,3 +298,39 @@ def _seconds_to_milliseconds(value: float) -> int:
     if milliseconds < 0:
         raise LiteLLMImportError("latency cannot be negative")
     return milliseconds
+
+
+def sanitize_standard_logging_payload(payload: Mapping[str, object]) -> dict[str, object]:
+    """Redact prompt/response content while preserving evidence-bearing fields.
+
+    The sanitizer is intentionally conservative: unknown nested objects are copied, and only
+    documented content-bearing fields are replaced. Identifiers, status, provider/model, timing,
+    usage, cost, cache, and error fields remain intact.
+    """
+    copied = _copy_jsonable(payload)
+    if not isinstance(copied, dict):
+        raise LiteLLMImportError("LiteLLM payload must be an object")
+    sanitized = copied
+    _redact_messages(sanitized.get("messages"))
+    if "response" in sanitized:
+        sanitized["response"] = "[REDACTED_RESPONSE]"
+    model_params = sanitized.get("model_parameters")
+    if isinstance(model_params, dict) and "messages" in model_params:
+        _redact_messages(model_params.get("messages"))
+    return sanitized
+
+
+def _redact_messages(messages: object) -> None:
+    if not isinstance(messages, list):
+        return
+    for message in messages:
+        if isinstance(message, dict) and "content" in message:
+            message["content"] = "[REDACTED_PROMPT]"
+
+
+def _copy_jsonable(value: object) -> object:
+    if isinstance(value, Mapping):
+        return {str(key): _copy_jsonable(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_copy_jsonable(item) for item in value]
+    return value

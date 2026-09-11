@@ -448,3 +448,38 @@ def test_binary_transition_tampering_is_rejected() -> None:
 
     with pytest.raises(ValueError, match="invalid parity"):
         evaluate_change_gate(evidence=_evidence(failure=failure), policy=_policy())
+
+
+def test_zero_variance_cost_is_inconclusive_not_ship() -> None:
+    cost = _metric(
+        "execution_cost_usd",
+        observed=0.0,
+        low=0.0,
+        high=0.0,
+        sample_count=32,
+        changed_pair_count=0,
+        status=StatisticalEvidenceStatus.INSUFFICIENT_VARIATION,
+    )
+
+    result = evaluate_change_gate(evidence=_evidence(cost=cost), policy=_policy())
+
+    cost_check = next(check for check in result.checks if check.metric == "execution_cost_usd")
+    assert cost_check.status == GateCheckStatus.INCONCLUSIVE
+    assert result.decision == ChangeGateDecision.INCONCLUSIVE
+
+
+def test_missing_quality_pair_coverage_is_inconclusive() -> None:
+    accepted = _binary_metric(
+        "accepted_outcome_rate",
+        worsening_count=0,
+        lower_is_better=False,
+        pair_coverage=0.5,
+    )
+
+    result = evaluate_change_gate(evidence=_evidence(accepted=accepted), policy=_policy())
+
+    quality_check = next(
+        check for check in result.checks if check.metric == "accepted_outcome_rate"
+    )
+    assert quality_check.status == GateCheckStatus.INCONCLUSIVE
+    assert result.decision == ChangeGateDecision.INCONCLUSIVE
