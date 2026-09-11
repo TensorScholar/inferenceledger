@@ -1,0 +1,253 @@
+from __future__ import annotations
+
+import argparse
+import copy
+import json
+import time
+from dataclasses import asdict, replace
+from hashlib import sha256
+from pathlib import Path
+from typing import Any
+
+from inference_engine.benchmarking.context_store import SQLiteBenchmarkContextStore
+from inference_engine.benchmarking.eval import evaluate_text
+from inference_engine.benchmarking.harness import load_workload, summarize_traces, write_report
+from inference_engine.benchmarking.segmentation import (
+    BenchmarkRequestContext,
+    summarize_segments,
+)
+from inference_engine.benchmarking.sqlite_ledger import SQLiteBenchmarkLedger
+from inference_engine.infrastructure.importers.litellm import (
+    import_litellm_standard_logging_chain,
+    sanitize_standard_logging_payload,
+)
+from inference_engine.infrastructure.telemetry.request_log import JsonlRequestLog, RequestTrace
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        prog="run_litellm_workload",
+        description="Execute one pre-registered experiment arm through LiteLLM and persist evidence.",
+    )
+    parser.add_argument("--experiment-path", required=True)
+    parser.add_argument("--arm", required=True, choices=["baseline", "candidate"])
+    parser.add_argument("--sqlite-ledger-path", required=True)
+    parser.add_argument("--output-dir", required=True)
+    parser.add_argument(
+        "--raw-dir",
+        default="/tmp/inferenceledger-mission4-raw",
+        help="Directory for unsanitized StandardLoggingPayload files. Must stay outside git.",
+    )
+    args = parser.parse_args()
+    return _run(args)
+
+
+def _run(args: argparse.Namespace) -> int:
+    litellm, capture_logger = _load_litellm()
+    experiment = _load_json_object(Path(args.experiment_path))
+    workload_path = Path(str(experiment["workload"]["path"]))
+    expected_sha = str(experiment["workload"]["sha256"])
+    actual_sha = sha256(workload_path.read_bytes()).hexdigest()
+    if actual_sha != expected_sha:
+        raise ValueError(
+            "workload SHA-256 does not match the pre-registered experiment; "
+            f"expected={expected_sha}, actual={actual_sha}"
+        )
+
+    arm = str(args.arm)
+    arm_spec = experiment[arm]
+    run_id = str(arm_spec["run_id"])
+    runtime_intent = experiment["runtime_intent"]
+    model = str(runtime_intent["model_argument"])
+    api_base = str(runtime_intent["endpoint"])
+    workload = load_workload(workload_path)
+    output_dir = Path(args.output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    raw_dir = Path(args.raw_dir) / run_id
+    raw_dir.mkdir(parents=True, exist_ok=True)
+
+    ledger_path = output_dir / f"{run_id}.jsonl"
+    request_log = JsonlRequestLog(ledger_path)
+    sqlite_ledger = SQLiteBenchmarkLedger(Path(args.sqlite_ledger_path))
+    context_store = SQLiteBenchmarkContextStore(Path(args.sqlite_ledger_path))
+    capture = capture_logger()
+    litellm.logging_callback_manager.add_litellm_success_callback(capture)
+    litellm.logging_callback_manager.add_litellm_failure_callback(capture)
+
+    traces: list[RequestTrace] = []
+    request_contexts: list[BenchmarkRequestContext] = []
+    sanitized_payloads: list[dict[str, object]] = []
+    raw_hashes: list[dict[str, str]] = []
+
+    for item in workload:
+        capture.payloads.clear()
+        kwargs: dict[str, Any] = {
+            "model": model,
+            "messages": [{"role": "user", "content": item.prompt}],
+            "api_base": api_base,
+            "temperature": 0.0,
+            "max_tokens": 128,
+            "stream": False,
+        }
+        if arm == "candidate":
+            kwargs["response_format"] = {"type": "json_object"}
+        response_text = ""
+        try:
+            response = litellm.completion(**kwargs)
+            response_text = _completion_text(response)
+        except Exception:
+            response_text = ""
+        payload = _wait_for_single_payload(capture, workload_item_id=item.id)
+        raw_path = raw_dir / f"{item.id}.json"
+        raw_bytes = json.dumps(payload, indent=2, sort_keys=True, default=str).encode("utf-8")
+        raw_path.write_bytes(raw_bytes)
+        raw_hashes.append({"workload_item_id": item.id, "sha256": sha256(raw_bytes).hexdigest()})
+        sanitized_payloads.append(sanitize_standard_logging_payload(payload))
+        trace = import_litellm_standard_logging_chain([payload])
+        eval_result = evaluate_text(response_text, item.eval_spec)
+        if eval_result is not None and trace.error_type is None:
+            trace = replace(
+                trace,
+                quality_passed=eval_result.passed,
+                quality_score=eval_result.score,
+                quality_reason=eval_result.reason,
+                eval_type=eval_result.eval_type,
+            )
+        request_log.append(trace)
+        traces.append(trace)
+        request_contexts.append(
+            BenchmarkRequestContext.from_tags(
+                request_id=trace.request_id,
+                workload_item_id=item.id,
+                tags=item.tags,
+            )
+        )
+
+    provider = traces[0].provider if traces else "unknown"
+    model_name = traces[0].model if traces else "unknown"
+    report = summarize_traces(
+        workload_path=workload_path,
+        strategy=f"litellm_{arm}",
+        provider=provider,
+        model=model_name,
+        ledger_path=ledger_path,
+        traces=traces,
+        route_traces=[],
+    )
+    report = replace(
+        report,
+        limitations=[
+            *report.limitations,
+            "No InferenceLedger route decision was executed; reconciliation is expected to be MISSING_ROUTE.",
+            "Quality scoring is deterministic json_field_equals, not semantic quality.",
+        ],
+    )
+    segment_evidence = summarize_segments(
+        request_contexts=request_contexts,
+        traces=traces,
+        routes=[],
+    )
+    report_path = output_dir / f"{run_id}.report.json"
+    segment_path = output_dir / f"{run_id}.segments.json"
+    write_report(report, report_path)
+    segment_path.write_text(
+        json.dumps(asdict(segment_evidence), indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    sqlite_ledger.record_run(run_id=run_id, report=report, traces=traces, route_traces=[])
+    context_store.record_contexts(run_id=run_id, contexts=request_contexts)
+    sanitized_path = output_dir / f"{run_id}.sanitized-payloads.jsonl"
+    with sanitized_path.open("w", encoding="utf-8") as handle:
+        for payload in sanitized_payloads:
+            handle.write(json.dumps(payload, sort_keys=True) + "\n")
+    hashes_path = output_dir / f"{run_id}.raw-payload-sha256.json"
+    hashes_path.write_text(json.dumps(raw_hashes, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print(
+        " ".join(
+            [
+                f"run_id={run_id}",
+                f"arm={arm}",
+                f"requests={report.request_count}",
+                f"successes={report.success_count}",
+                f"failures={report.failure_count}",
+                f"quality_pass_rate={report.quality_pass_rate}",
+                f"raw_dir={raw_dir}",
+                f"report_path={report_path}",
+            ]
+        )
+    )
+    return 0
+
+
+def _load_litellm() -> tuple[Any, Any]:
+    try:
+        import litellm
+    except ImportError as exc:
+        raise SystemExit(
+            "LiteLLM is not installed in this interpreter. Use the isolated Mission 4 "
+            "environment; do not add LiteLLM to repository dependencies."
+        ) from exc
+
+    class StandardLogCapture:
+        def __init__(self) -> None:
+            self.payloads: list[dict[str, object]] = []
+
+        def __call__(self, kwargs: dict[str, Any], *_args: object, **_kwargs: object) -> None:
+            payload = kwargs.get("standard_logging_object")
+            if payload is None:
+                return
+            self.payloads.append(_payload_dict(payload))
+
+    return litellm, StandardLogCapture
+
+
+def _wait_for_single_payload(
+    capture: Any,
+    *,
+    workload_item_id: str,
+    timeout_seconds: float = 15.0,
+) -> dict[str, object]:
+    """LiteLLM submits success logging to a background executor after returning the completion."""
+    deadline = time.monotonic() + timeout_seconds
+    while time.monotonic() < deadline:
+        if len(capture.payloads) > 1:
+            raise RuntimeError(
+                f"{workload_item_id}: expected exactly one LiteLLM StandardLoggingPayload, "
+                f"observed={len(capture.payloads)}"
+            )
+        if len(capture.payloads) == 1:
+            return capture.payloads[0]
+        time.sleep(0.05)
+    raise RuntimeError(
+        f"{workload_item_id}: LiteLLM emitted no StandardLoggingPayload within {timeout_seconds:.1f}s"
+    )
+
+
+def _payload_dict(payload: object) -> dict[str, object]:
+    if hasattr(payload, "model_dump"):
+        dumped = payload.model_dump()
+        if isinstance(dumped, dict):
+            return copy.deepcopy(dumped)
+    if isinstance(payload, dict):
+        return copy.deepcopy(payload)
+    raise TypeError(f"LiteLLM standard_logging_object has unsupported type {type(payload)!r}")
+
+
+def _completion_text(response: object) -> str:
+    choices = getattr(response, "choices", None)
+    if not choices:
+        return ""
+    message = getattr(choices[0], "message", None)
+    content = getattr(message, "content", None)
+    return content if isinstance(content, str) else ""
+
+
+def _load_json_object(path: Path) -> dict[str, Any]:
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise ValueError(f"{path} must contain a JSON object")
+    return raw
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

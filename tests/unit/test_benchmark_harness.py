@@ -134,6 +134,62 @@ def test_summarize_traces_blocks_cost_when_failed_attempt_cost_is_unknown(tmp_pa
     assert any("unknown cost" in limitation for limitation in report.limitations)
 
 
+def test_summarize_traces_does_not_claim_pricing_table_for_execution_stack_cost(tmp_path) -> None:
+    from inference_engine.domain.models.execution import (
+        AttemptOutcome,
+        CostEvidenceKind,
+        ProviderAttempt,
+    )
+
+    traces = [
+        RequestTrace(
+            request_id="ext-1",
+            provider="ollama",
+            model="gemma3:270m",
+            latency_ms=100,
+            prompt_tokens=10,
+            completion_tokens=5,
+            total_tokens=15,
+            estimated_cost_usd=0.0,
+            pricing_table_version="external_reported:litellm_standard_logging_payload",
+            cache_hit=None,
+            error_type=None,
+            error_message=None,
+            timestamp="2026-09-11T00:00:00+00:00",
+            cost_evidence_complete=True,
+            provider_attempts=(
+                ProviderAttempt(
+                    attempt_index=1,
+                    provider="ollama",
+                    model="gemma3:270m",
+                    outcome=AttemptOutcome.SUCCEEDED,
+                    latency_ms=100,
+                    prompt_tokens=10,
+                    completion_tokens=5,
+                    total_tokens=15,
+                    reported_cost_usd=0.0,
+                    cost_evidence=CostEvidenceKind.REPORTED_BY_EXECUTION_STACK,
+                    cost_source="litellm_standard_logging_payload",
+                    cost_source_record_id="record-1",
+                ),
+            ),
+        )
+    ]
+
+    report = summarize_traces(
+        workload_path=tmp_path / "workload.jsonl",
+        strategy="litellm_baseline",
+        provider="ollama",
+        model="gemma3:270m",
+        ledger_path=tmp_path / "ledger.jsonl",
+        traces=traces,
+    )
+
+    assert report.estimated_cost_usd == 0.0
+    assert any("execution stack" in item for item in report.limitations)
+    assert not any("pricing table" in item for item in report.limitations)
+
+
 def test_summarize_empty_run_has_known_zero_cost(tmp_path) -> None:
     report = summarize_traces(
         workload_path=tmp_path / "workload.jsonl",

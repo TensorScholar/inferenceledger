@@ -1,8 +1,12 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+import json
+from collections.abc import Mapping
+from dataclasses import asdict, dataclass
 from enum import StrEnum
 from math import isfinite
+from pathlib import Path
+from typing import Any
 
 from .paired_comparison import (
     PairedMetricEvidence,
@@ -114,6 +118,128 @@ class ChangeGatePolicy:
         segment_keys = [(segment.tag_key, segment.tag_value) for segment in self.critical_segments]
         if len(segment_keys) != len(set(segment_keys)):
             raise ValueError("critical_segments must not contain duplicates")
+
+
+def change_gate_policy_from_mapping(raw: Mapping[str, Any]) -> ChangeGatePolicy:
+    """Load an explicit ChangeGatePolicy. Unknown keys are rejected rather than ignored."""
+    payload = dict(raw)
+    if "change_gate_policy" in payload:
+        nested = payload["change_gate_policy"]
+        if not isinstance(nested, Mapping):
+            raise ValueError("change_gate_policy must be an object")
+        payload = dict(nested)
+
+    allowed = {
+        "max_mean_cost_delta_usd",
+        "max_failure_harm_rate",
+        "max_mean_successful_latency_delta_ms",
+        "max_accepted_outcome_harm_rate",
+        "minimum_cost_pair_coverage",
+        "minimum_failure_pair_coverage",
+        "minimum_successful_latency_pair_coverage",
+        "minimum_accepted_outcome_pair_coverage",
+        "confidence_level",
+        "minimum_bootstrap_iterations",
+        "max_mean_provider_attempt_delta",
+        "max_mean_provider_retry_delta",
+        "minimum_operational_pair_coverage",
+        "critical_segments",
+        "require_tail_latency_inference",
+    }
+    unknown = sorted(set(payload) - allowed)
+    if unknown:
+        raise ValueError(f"unknown ChangeGatePolicy fields: {unknown}")
+
+    segments_raw = payload.get("critical_segments", ())
+    if not isinstance(segments_raw, (list, tuple)):
+        raise ValueError("critical_segments must be a list")
+    segments = tuple(_critical_segment_from_mapping(item) for item in segments_raw)
+    return ChangeGatePolicy(
+        max_mean_cost_delta_usd=_required_float(payload, "max_mean_cost_delta_usd"),
+        max_failure_harm_rate=_required_float(payload, "max_failure_harm_rate"),
+        max_mean_successful_latency_delta_ms=_required_float(
+            payload, "max_mean_successful_latency_delta_ms"
+        ),
+        max_accepted_outcome_harm_rate=_required_float(payload, "max_accepted_outcome_harm_rate"),
+        minimum_cost_pair_coverage=float(payload.get("minimum_cost_pair_coverage", 1.0)),
+        minimum_failure_pair_coverage=float(payload.get("minimum_failure_pair_coverage", 1.0)),
+        minimum_successful_latency_pair_coverage=float(
+            payload.get("minimum_successful_latency_pair_coverage", 1.0)
+        ),
+        minimum_accepted_outcome_pair_coverage=float(
+            payload.get("minimum_accepted_outcome_pair_coverage", 1.0)
+        ),
+        confidence_level=float(payload.get("confidence_level", 0.95)),
+        minimum_bootstrap_iterations=int(payload.get("minimum_bootstrap_iterations", 10_000)),
+        max_mean_provider_attempt_delta=_optional_float(payload.get("max_mean_provider_attempt_delta")),
+        max_mean_provider_retry_delta=_optional_float(payload.get("max_mean_provider_retry_delta")),
+        minimum_operational_pair_coverage=float(payload.get("minimum_operational_pair_coverage", 1.0)),
+        critical_segments=segments,
+        require_tail_latency_inference=bool(payload.get("require_tail_latency_inference", False)),
+    )
+
+
+def load_change_gate_policy(path: Path) -> ChangeGatePolicy:
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise ValueError(f"{path} must contain a JSON object")
+    return change_gate_policy_from_mapping(raw)
+
+
+def write_change_gate_result(result: ChangeGateResult, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(asdict(result), indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def _critical_segment_from_mapping(raw: object) -> CriticalSegmentPolicy:
+    if not isinstance(raw, Mapping):
+        raise ValueError("critical segment policy must be an object")
+    allowed = {
+        "tag_key",
+        "tag_value",
+        "minimum_tail_latency_samples",
+        "max_candidate_p95_ms",
+        "max_candidate_p99_ms",
+        "max_p95_regression_ms",
+        "max_p99_regression_ms",
+    }
+    unknown = sorted(set(raw) - allowed)
+    if unknown:
+        raise ValueError(f"unknown CriticalSegmentPolicy fields: {unknown}")
+    return CriticalSegmentPolicy(
+        tag_key=str(raw["tag_key"]),
+        tag_value=str(raw["tag_value"]),
+        minimum_tail_latency_samples=int(raw.get("minimum_tail_latency_samples", 30)),
+        max_candidate_p95_ms=_optional_int(raw.get("max_candidate_p95_ms")),
+        max_candidate_p99_ms=_optional_int(raw.get("max_candidate_p99_ms")),
+        max_p95_regression_ms=_optional_int(raw.get("max_p95_regression_ms")),
+        max_p99_regression_ms=_optional_int(raw.get("max_p99_regression_ms")),
+    )
+
+
+def _required_float(raw: Mapping[str, Any], field: str) -> float:
+    if field not in raw:
+        raise ValueError(f"{field} is required")
+    value = raw[field]
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{field} must be numeric")
+    return float(value)
+
+
+def _optional_float(value: object) -> float | None:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError("optional numeric policy fields must be numeric or null")
+    return float(value)
+
+
+def _optional_int(value: object) -> int | None:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError("optional integer policy fields must be integers or null")
+    return value
 
 
 @dataclass(frozen=True)
