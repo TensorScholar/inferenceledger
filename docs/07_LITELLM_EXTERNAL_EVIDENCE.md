@@ -163,3 +163,12 @@ It does **not** by itself establish:
 - customer willingness to pay.
 
 Those remain separate validation gates.
+
+## Published-reference protocol (pre-execution)
+
+Mission 5 pre-registers a published-reference experiment on a frozen IFStruct v1.0
+JSON-wrapper subset. Selection rationale, license, subset rule, and claim boundaries
+are in [08_IFSTRUCT_PUBLISHED_REFERENCE.md](./08_IFSTRUCT_PUBLISHED_REFERENCE.md).
+The experiment specification must be committed before any LiteLLM/Ollama execution.
+This section is not a results report.
+
