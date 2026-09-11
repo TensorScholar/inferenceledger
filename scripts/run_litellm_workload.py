@@ -11,6 +11,12 @@ from typing import Any
 
 from inference_engine.benchmarking.context_store import SQLiteBenchmarkContextStore
 from inference_engine.benchmarking.eval import evaluate_text
+from inference_engine.benchmarking.experiment_provenance import (
+    ExperimentProvenanceError,
+    build_execution_provenance,
+    execution_interval_from_standard_logging_payloads,
+    require_committed_clean_experiment_spec,
+)
 from inference_engine.benchmarking.harness import load_workload, summarize_traces, write_report
 from inference_engine.benchmarking.segmentation import (
     BenchmarkRequestContext,
@@ -43,8 +49,12 @@ def main() -> int:
 
 
 def _run(args: argparse.Namespace) -> int:
-    litellm, capture_logger = _load_litellm()
-    experiment = _load_json_object(Path(args.experiment_path))
+    experiment_path = Path(args.experiment_path)
+    try:
+        snapshot = require_committed_clean_experiment_spec(experiment_path)
+    except ExperimentProvenanceError as exc:
+        raise SystemExit(f"experiment spec provenance: {exc}") from exc
+    experiment = _load_json_object(experiment_path)
     workload_path = Path(str(experiment["workload"]["path"]))
     expected_sha = str(experiment["workload"]["sha256"])
     actual_sha = sha256(workload_path.read_bytes()).hexdigest()
@@ -70,6 +80,7 @@ def _run(args: argparse.Namespace) -> int:
     request_log = JsonlRequestLog(ledger_path)
     sqlite_ledger = SQLiteBenchmarkLedger(Path(args.sqlite_ledger_path))
     context_store = SQLiteBenchmarkContextStore(Path(args.sqlite_ledger_path))
+    litellm, capture_logger = _load_litellm()
     capture = capture_logger()
     litellm.logging_callback_manager.add_litellm_success_callback(capture)
     litellm.logging_callback_manager.add_litellm_failure_callback(capture)
@@ -162,6 +173,22 @@ def _run(args: argparse.Namespace) -> int:
             handle.write(json.dumps(payload, sort_keys=True) + "\n")
     hashes_path = output_dir / f"{run_id}.raw-payload-sha256.json"
     hashes_path.write_text(json.dumps(raw_hashes, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    interval = execution_interval_from_standard_logging_payloads(sanitized_payloads)
+    try:
+        provenance = build_execution_provenance(
+            snapshot=snapshot,
+            interval=interval,
+            workload_sha256=actual_sha,
+            declared_status=str(experiment["status"]) if experiment.get("status") is not None else None,
+            declared_locked_at_utc=(
+                str(experiment["locked_at_utc"]) if experiment.get("locked_at_utc") is not None else None
+            ),
+            require_spec_precedes_execution=True,
+        )
+    except ExperimentProvenanceError as exc:
+        raise SystemExit(f"experiment spec provenance: {exc}") from exc
+    provenance_path = output_dir / f"{run_id}.provenance.json"
+    provenance_path.write_text(json.dumps(provenance, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(
         " ".join(
             [

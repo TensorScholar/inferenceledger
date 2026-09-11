@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import shutil
+import subprocess
 from pathlib import Path
 
 import scripts.decide_change as decide_cli
@@ -71,11 +74,24 @@ def _trace(*, request_id: str, latency_ms: int) -> RequestTrace:
     )
 
 
+_GIT_TMP = Path(__file__).resolve().parents[2] / ".tmp-pytest-git"
+
+
+def _git_repo_dir(tmp_path: Path) -> Path:
+    root = _GIT_TMP / tmp_path.name
+    if root.exists():
+        shutil.rmtree(root)
+    root.mkdir(parents=True)
+    return root
+
+
 def _write_experiment(path: Path) -> None:
     path.write_text(
         json.dumps(
             {
                 "experiment_id": "fixture-decision",
+                "status": "PRE_REGISTERED_BEFORE_EXECUTION",
+                "locked_at_utc": "2026-09-11T00:00:00+00:00",
                 "classification": "SYNTHETIC",
                 "workload": {
                     "path": "benchmarks/workloads/json-contract-synthetic-v1.jsonl",
@@ -104,6 +120,58 @@ def _write_experiment(path: Path) -> None:
         )
         + "\n",
         encoding="utf-8",
+    )
+
+
+def _commit_experiment(path: Path) -> None:
+    repo = path.parent
+    env = {
+        **os.environ,
+        "GIT_CONFIG_GLOBAL": "/dev/null",
+        "GIT_CONFIG_SYSTEM": "/dev/null",
+        "GIT_OPTIONAL_LOCKS": "0",
+    }
+    (repo / ".empty-git-template").mkdir(exist_ok=True)
+    completed = subprocess.run(
+        ["git", "init", "--template", str(repo / ".empty-git-template")],
+        cwd=repo,
+        check=False,
+        capture_output=True,
+        env=env,
+        text=True,
+    )
+    if completed.returncode != 0:
+        raise AssertionError(f"git init failed: {completed.stderr.strip()}")
+    subprocess.run(
+        [
+            "git",
+            "-c",
+            "user.email=provenance-test@example.com",
+            "-c",
+            "user.name=Provenance Test",
+            "add",
+            path.name,
+        ],
+        cwd=repo,
+        check=True,
+        capture_output=True,
+        env=env,
+    )
+    subprocess.run(
+        [
+            "git",
+            "-c",
+            "user.email=provenance-test@example.com",
+            "-c",
+            "user.name=Provenance Test",
+            "commit",
+            "-m",
+            "lock experiment spec",
+        ],
+        cwd=repo,
+        check=True,
+        capture_output=True,
+        env=env,
     )
 
 
@@ -148,8 +216,9 @@ def test_decide_change_writes_reconstructable_bundle(tmp_path: Path) -> None:
     )
     context_store.record_contexts(run_id="candidate", contexts=candidate_contexts)
 
-    experiment_path = tmp_path / "experiment.json"
+    experiment_path = _git_repo_dir(tmp_path) / "experiment.json"
     _write_experiment(experiment_path)
+    _commit_experiment(experiment_path)
     output_dir = tmp_path / "decision"
     exit_code = decide_cli._run(
         argparse.Namespace(
@@ -167,6 +236,10 @@ def test_decide_change_writes_reconstructable_bundle(tmp_path: Path) -> None:
     assert pairing["matched_pair_count"] == 2
     assert pairing["ambiguous"] is False
     assert decision["final_decision"] == gate["decision"]
+    assert decision["pre_registration"]["spec_committed_and_clean"] is True
+    assert decision["pre_registration"]["git_proven_before_execution"] is False
+    assert decision["pre_registration"]["evidence_class"] == "INSUFFICIENT_EVIDENCE"
+    assert decision["experiment_provenance"]["spec_sha256"]
     assert (output_dir / "decision.md").exists()
     assert (output_dir / "paired-evidence.json").exists()
 
@@ -201,8 +274,9 @@ def test_decide_change_fail_closes_on_unmatched_ids(tmp_path: Path) -> None:
         traces=[_trace(request_id="c-1", latency_ms=100)],
     )
     context_store.record_contexts(run_id="candidate", contexts=candidate_contexts)
-    experiment_path = tmp_path / "experiment.json"
+    experiment_path = _git_repo_dir(tmp_path) / "experiment.json"
     _write_experiment(experiment_path)
+    _commit_experiment(experiment_path)
     output_dir = tmp_path / "decision"
 
     exit_code = decide_cli._run(
@@ -218,3 +292,55 @@ def test_decide_change_fail_closes_on_unmatched_ids(tmp_path: Path) -> None:
     pairing = json.loads((output_dir / "pairing-audit.json").read_text(encoding="utf-8"))
     assert pairing["ambiguous"] is True
     assert not (output_dir / "decision.json").exists()
+
+
+def test_decide_change_fails_closed_on_dirty_experiment_spec(tmp_path: Path) -> None:
+    ledger_path = tmp_path / "ledger.sqlite3"
+    ledger = SQLiteBenchmarkLedger(ledger_path)
+    context_store = SQLiteBenchmarkContextStore(ledger_path)
+    ledger.record_run(
+        run_id="baseline",
+        report=_report(request_count=1, provider="ollama", workload_sha256="fixture-sha"),
+        traces=[_trace(request_id="b-1", latency_ms=100)],
+    )
+    context_store.record_contexts(
+        run_id="baseline",
+        contexts=[
+            BenchmarkRequestContext.from_tags(
+                request_id="b-1",
+                workload_item_id="item-1",
+                tags={"output_contract": "json"},
+            )
+        ],
+    )
+    ledger.record_run(
+        run_id="candidate",
+        report=_report(request_count=1, provider="ollama", workload_sha256="fixture-sha"),
+        traces=[_trace(request_id="c-1", latency_ms=100)],
+    )
+    context_store.record_contexts(
+        run_id="candidate",
+        contexts=[
+            BenchmarkRequestContext.from_tags(
+                request_id="c-1",
+                workload_item_id="item-1",
+                tags={"output_contract": "json"},
+            )
+        ],
+    )
+    experiment_path = _git_repo_dir(tmp_path) / "experiment.json"
+    _write_experiment(experiment_path)
+    _commit_experiment(experiment_path)
+    experiment_path.write_text(experiment_path.read_text(encoding="utf-8").replace("fixture", "mutated"), encoding="utf-8")
+
+    exit_code = decide_cli._run(
+        argparse.Namespace(
+            experiment_path=str(experiment_path),
+            sqlite_ledger_path=str(ledger_path),
+            output_dir=str(tmp_path / "decision"),
+            runtime_json=None,
+        )
+    )
+
+    assert exit_code == 2
+    assert not (tmp_path / "decision" / "decision.json").exists()
