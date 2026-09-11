@@ -71,9 +71,7 @@ def build_decision_payload(
             "candidate_quality_pass_count": candidate_report.quality_pass_count,
             "baseline_quality_pass_rate": baseline_report.quality_pass_rate,
             "candidate_quality_pass_rate": candidate_report.quality_pass_rate,
-            "measures": (
-                "json_field_equals exact JSON field equality; not semantic quality"
-            ),
+            "measures": _quality_measures(experiment),
         },
         "latency": {
             "baseline_p50_ms": baseline_report.latency_p50_ms,
@@ -108,18 +106,36 @@ def build_decision_payload(
         "change_gate_result": asdict(gate),
         "final_decision": gate.decision.value,
         "limitations": list(gate.limitations),
-        "unsupported_claims": list(experiment.get("unsupported_claims_before_results") or [])
-        + [
-            "SHIP is not production readiness",
-            "local reported zero cost is not invoice validation",
-            "synthetic workload is not a customer workload",
-        ],
+        "unsupported_claims": _unsupported_claims(experiment),
     }
     if experiment_provenance is not None:
         payload["experiment_provenance"] = dict(experiment_provenance)
     if pre_registration is not None:
         payload["pre_registration"] = dict(pre_registration)
     return payload
+
+
+def _quality_measures(experiment: Mapping[str, Any]) -> str:
+    evaluator = experiment.get("quality_evaluator")
+    if isinstance(evaluator, Mapping) and isinstance(evaluator.get("measures"), str):
+        return str(evaluator["measures"])
+    return "deterministic workload-declared evaluation; not semantic quality"
+
+
+def _unsupported_claims(experiment: Mapping[str, Any]) -> list[str]:
+    claims = [str(item) for item in list(experiment.get("unsupported_claims_before_results") or [])]
+    claims.extend(
+        [
+            "SHIP is not production readiness",
+            "local reported zero cost is not invoice validation",
+        ]
+    )
+    classification = experiment.get("classification")
+    if classification == "SYNTHETIC":
+        claims.append("synthetic workload is not a customer workload")
+    else:
+        claims.append("this workload is not a customer or production workload")
+    return claims
 
 
 def write_decision_json(payload: Mapping[str, Any], path: Path) -> None:
