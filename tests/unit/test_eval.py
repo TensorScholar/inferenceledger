@@ -104,3 +104,81 @@ def test_parse_eval_spec_rejects_invalid_required() -> None:
 def test_parse_eval_spec_rejects_invalid_expected_fields() -> None:
     with pytest.raises(ValueError, match="eval.expected_fields"):
         parse_eval_spec({"type": "json_field_equals", "expected_fields": {"status": 1}})
+
+
+def test_parse_eval_spec_for_ifstruct_structure() -> None:
+    spec = parse_eval_spec(
+        {
+            "type": "ifstruct_structure",
+            "ifstruct": {
+                "json_schema": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {"id": {"type": "string"}},
+                        "required": ["id"],
+                    },
+                },
+                "top_level_count": 1,
+                "top_level_key": "invoices",
+                "require_wrapper_key": True,
+                "require_code_block": False,
+                "require_no_commentary": True,
+                "output_format": "json",
+            },
+        }
+    )
+
+    assert spec is not None
+    assert spec.eval_type == EvalType.IFSTRUCT_STRUCTURE
+    assert spec.ifstruct is not None
+    assert spec.ifstruct.top_level_key == "invoices"
+
+
+def test_ifstruct_structure_eval_passes_wrapped_object() -> None:
+    spec = parse_eval_spec(
+        {
+            "type": "ifstruct_structure",
+            "ifstruct": {
+                "json_schema": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {"id": {"type": "string"}},
+                        "required": ["id"],
+                    },
+                },
+                "top_level_count": 1,
+                "top_level_key": "invoices",
+                "require_wrapper_key": True,
+                "require_code_block": False,
+                "require_no_commentary": True,
+                "output_format": "json",
+            },
+        }
+    )
+
+    result = evaluate_text('{"invoices": [{"id": "1"}]}', spec)
+
+    assert result is not None
+    assert result.passed is True
+    assert result.score == 1.0
+    assert result.eval_type == "ifstruct_structure"
+
+
+def test_ifstruct_structure_eval_rejects_yaml_format() -> None:
+    with pytest.raises(ValueError, match="output_format"):
+        parse_eval_spec(
+            {
+                "type": "ifstruct_structure",
+                "ifstruct": {
+                    "json_schema": {"type": "array"},
+                    "top_level_count": 1,
+                    "top_level_key": "items",
+                    "require_wrapper_key": True,
+                    "require_code_block": False,
+                    "require_no_commentary": False,
+                    "output_format": "yaml",
+                },
+            }
+        )
