@@ -32,11 +32,14 @@ def build_decision_payload(
     baseline_reconciliation: RunCostReconciliation,
     candidate_reconciliation: RunCostReconciliation,
     runtime: Mapping[str, Any],
+    experiment_provenance: Mapping[str, Any] | None = None,
+    pre_registration: Mapping[str, Any] | None = None,
+    generated_at_utc: str | None = None,
 ) -> dict[str, Any]:
     """Assemble a reconstructable baseline -> candidate decision artifact."""
-    return {
+    payload: dict[str, Any] = {
         "experiment_id": experiment.get("experiment_id"),
-        "generated_at_utc": datetime.now(tz=UTC).isoformat(),
+        "generated_at_utc": generated_at_utc or datetime.now(tz=UTC).isoformat(),
         "classification": experiment.get("classification"),
         "workload": experiment.get("workload"),
         "baseline_definition": experiment.get("baseline"),
@@ -112,6 +115,11 @@ def build_decision_payload(
             "synthetic workload is not a customer workload",
         ],
     }
+    if experiment_provenance is not None:
+        payload["experiment_provenance"] = dict(experiment_provenance)
+    if pre_registration is not None:
+        payload["pre_registration"] = dict(pre_registration)
+    return payload
 
 
 def write_decision_json(payload: Mapping[str, Any], path: Path) -> None:
@@ -189,7 +197,21 @@ def _render_markdown(payload: Mapping[str, Any]) -> str:
         "",
     ]
     for key, value in runtime.items():
-        lines.append(f"- {key}: `{value}`")
+        lines.append(f"- {key}: `{_format_runtime_value(value)}`")
+    pre_registration = _as_dict(payload.get("pre_registration"))
+    if pre_registration:
+        lines.extend(
+            [
+                "",
+                "## Pre-registration",
+                "",
+                f"- Declared status: `{pre_registration.get('declared_status')}`",
+                f"- Declared locked_at_utc: `{pre_registration.get('declared_locked_at_utc')}`",
+                f"- Git-proven before execution: `{pre_registration.get('git_proven_before_execution')}`",
+                f"- Evidence class: `{pre_registration.get('evidence_class')}`",
+                f"- Reason: {pre_registration.get('reason')}",
+            ]
+        )
     baseline_def = payload.get("baseline_definition")
     candidate_def = payload.get("candidate_definition")
     lines.extend(
@@ -284,6 +306,12 @@ def _as_dict(value: object) -> dict[str, Any]:
 
 def _as_list(value: object) -> list[Any]:
     return list(value) if isinstance(value, list) else []
+
+
+def _format_runtime_value(value: object) -> str:
+    if isinstance(value, (dict, list)):
+        return json.dumps(value, sort_keys=True)
+    return str(value)
 
 
 def _definition_block(raw: object) -> str:

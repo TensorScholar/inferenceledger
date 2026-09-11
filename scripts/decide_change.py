@@ -16,6 +16,17 @@ from inference_engine.benchmarking.decision_report import (
     write_decision_json,
     write_decision_markdown,
 )
+from inference_engine.benchmarking.experiment_provenance import (
+    ExperimentProvenanceError,
+    classify_pre_registration,
+    execution_interval_from_standard_logging_payloads,
+    load_standard_logging_payloads,
+    merge_execution_intervals,
+    pre_registration_as_dict,
+    require_committed_clean_experiment_spec,
+    snapshot_as_dict,
+    withdraw_invalid_captured_at,
+)
 from inference_engine.benchmarking.paired_comparison import (
     audit_workload_pairing,
     compare_paired_runs,
@@ -45,6 +56,11 @@ def _run(args: argparse.Namespace) -> int:
     experiment = json.loads(experiment_path.read_text(encoding="utf-8"))
     if not isinstance(experiment, dict):
         raise ValueError("experiment file must contain a JSON object")
+    try:
+        snapshot = require_committed_clean_experiment_spec(experiment_path)
+    except ExperimentProvenanceError as exc:
+        print(f"experiment_spec_provenance_error={exc}")
+        return 2
     policy = load_change_gate_policy(experiment_path)
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -122,6 +138,55 @@ def _run(args: argparse.Namespace) -> int:
         if isinstance(loaded, dict):
             runtime = loaded
 
+    workload = experiment.get("workload") if isinstance(experiment.get("workload"), dict) else {}
+    workload_sha256 = str(workload.get("sha256") or "")
+    intervals = []
+    for run_id in (baseline_run_id, candidate_run_id):
+        payload_path = output_dir / f"{run_id}.sanitized-payloads.jsonl"
+        if payload_path.is_file():
+            intervals.append(
+                execution_interval_from_standard_logging_payloads(
+                    load_standard_logging_payloads(payload_path)
+                )
+            )
+    earliest_start: str | None = None
+    if intervals:
+        merged_interval = merge_execution_intervals(intervals)
+        earliest_start = merged_interval.earliest_start_utc
+        runtime = {
+            **runtime,
+            "execution_interval": {
+                "source": merged_interval.source,
+                "start_field": merged_interval.start_field,
+                "end_field": merged_interval.end_field,
+                "earliest_start_utc": merged_interval.earliest_start_utc,
+                "latest_end_utc": merged_interval.latest_end_utc,
+                "payload_count": merged_interval.payload_count,
+            },
+        }
+        interval_map = runtime.get("execution_interval")
+        if isinstance(interval_map, dict):
+            runtime = withdraw_invalid_captured_at(
+                runtime,
+                earliest_start_utc=str(interval_map["earliest_start_utc"]),
+                latest_end_utc=str(interval_map["latest_end_utc"]),
+                generated_at_utc=None,
+            )
+    try:
+        pre_registration = classify_pre_registration(
+            declared_status=str(experiment["status"]) if experiment.get("status") is not None else None,
+            declared_locked_at_utc=(
+                str(experiment["locked_at_utc"]) if experiment.get("locked_at_utc") is not None else None
+            ),
+            snapshot=snapshot,
+            workload_sha256=workload_sha256,
+            earliest_start_utc=earliest_start,
+            require_spec_precedes_execution=bool(intervals),
+        )
+    except ExperimentProvenanceError as exc:
+        print(f"experiment_spec_provenance_error={exc}")
+        return 2
+
     payload = build_decision_payload(
         experiment=experiment,
         policy=policy,
@@ -143,6 +208,8 @@ def _run(args: argparse.Namespace) -> int:
             executions=candidate_traces,
         ),
         runtime=runtime,
+        experiment_provenance=snapshot_as_dict(snapshot),
+        pre_registration=pre_registration_as_dict(pre_registration),
     )
     write_decision_json(payload, output_dir / "decision.json")
     write_decision_markdown(payload, output_dir / "decision.md")

@@ -12,6 +12,7 @@ venv/
 .env
 .env.*
 !.env.example
+.tmp-pytest-git/
 dist/
 build/
 *.egg-info/
