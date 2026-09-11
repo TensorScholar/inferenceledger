@@ -136,6 +136,19 @@ def require_committed_clean_experiment_spec(spec_path: Path) -> GitSpecSnapshot:
     )
 
 
+def require_clean_git_worktree(start: Path) -> str:
+    """Fail closed unless the Git worktree has no uncommitted or untracked paths."""
+    resolved = start.resolve()
+    probe = resolved if resolved.is_dir() else resolved.parent
+    repo_root = _git_toplevel(probe)
+    porcelain = _git_text(repo_root, "status", "--porcelain")
+    if porcelain:
+        raise ExperimentProvenanceError(
+            "git worktree is not clean; refusing the execution boundary"
+        )
+    return _git_text(repo_root, "rev-parse", "HEAD")
+
+
 def execution_interval_from_standard_logging_payloads(
     payloads: Sequence[Mapping[str, Any]],
     *,
