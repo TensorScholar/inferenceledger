@@ -12,7 +12,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from math import isfinite
-from typing import Any
+from typing import Any, TypeGuard
 
 CONTRACT_VERSION = "decision-evidence-completeness-v1"
 
@@ -393,23 +393,23 @@ def _nonempty_string(value: object) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
 
-def _nonnegative_int(value: object) -> bool:
+def _nonnegative_int(value: object) -> TypeGuard[int]:
     return isinstance(value, int) and not isinstance(value, bool) and value >= 0
 
 
-def _positive_int(value: object) -> bool:
-    return _nonnegative_int(value) and int(value) > 0
+def _positive_int(value: object) -> TypeGuard[int]:
+    return _nonnegative_int(value) and value > 0
 
 
-def _finite_number(value: object) -> bool:
+def _finite_number(value: object) -> TypeGuard[int | float]:
     return _number(value) and isfinite(float(value))
 
 
-def _finite_nonnegative_number(value: object) -> bool:
+def _finite_nonnegative_number(value: object) -> TypeGuard[int | float]:
     return _finite_number(value) and float(value) >= 0.0
 
 
-def _number(value: object) -> bool:
+def _number(value: object) -> TypeGuard[int | float]:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
