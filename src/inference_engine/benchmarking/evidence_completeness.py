@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
+from math import isfinite
 from typing import Any
 
 CONTRACT_VERSION = "decision-evidence-completeness-v1"
@@ -171,11 +172,15 @@ def _check_pairing(payload: Mapping[str, Any]) -> CompletenessCheck:
         return _missing("pairing", "pairing_audit block is missing")
     if not _nonnegative_int(pairing.get("matched_pair_count")):
         return _missing("pairing", "matched_pair_count is missing")
-    if not _number(pairing.get("coverage")):
-        return _missing("pairing", "pair coverage is missing")
+    coverage = pairing.get("coverage")
+    if not _finite_number(coverage):
+        return _missing("pairing", "pair coverage is missing or non-finite")
+    numeric_coverage = float(coverage)
+    if numeric_coverage < 0.0 or numeric_coverage > 1.0:
+        return _missing("pairing", "pair coverage must be within [0, 1]")
     if not isinstance(pairing.get("ambiguous"), bool):
         return _missing("pairing", "pair ambiguity state is missing")
-    if bool(pairing["ambiguous"]) or float(pairing["coverage"]) < 1.0:
+    if bool(pairing["ambiguous"]) or numeric_coverage < 1.0:
         return _unavailable(
             "pairing",
             "pairing is explicitly ambiguous or incomplete; paired claims must fail closed",
@@ -226,6 +231,37 @@ def _check_cost_evidence(payload: Mapping[str, Any]) -> CompletenessCheck:
         return _missing("cost_evidence", "required baseline cost provenance fields are missing")
     if not all(key in candidate for key in required):
         return _missing("cost_evidence", "required candidate cost provenance fields are missing")
+
+    for label, summary in (("baseline", baseline), ("candidate", candidate)):
+        complete_value = summary["request_cost_evidence_complete"]
+        unknown_attempt_count = summary["unknown_attempt_count"]
+        total = summary["reported_total_usd"]
+        if not isinstance(complete_value, bool):
+            return _missing(
+                "cost_evidence",
+                f"{label} request_cost_evidence_complete must be a boolean",
+            )
+        if not _nonnegative_int(unknown_attempt_count):
+            return _missing(
+                "cost_evidence",
+                f"{label} unknown_attempt_count must be a non-negative integer",
+            )
+        if complete_value and int(unknown_attempt_count) != 0:
+            return _missing(
+                "cost_evidence",
+                f"{label} cost evidence is marked complete but has unknown attempts",
+            )
+        if complete_value and not _finite_nonnegative_number(total):
+            return _missing(
+                "cost_evidence",
+                f"{label} complete cost evidence requires a finite non-negative total",
+            )
+        if not complete_value and total is not None and not _finite_nonnegative_number(total):
+            return _missing(
+                "cost_evidence",
+                f"{label} reported total is malformed",
+            )
+
     complete = bool(baseline["request_cost_evidence_complete"]) and bool(
         candidate["request_cost_evidence_complete"]
     )
@@ -363,6 +399,14 @@ def _nonnegative_int(value: object) -> bool:
 
 def _positive_int(value: object) -> bool:
     return _nonnegative_int(value) and int(value) > 0
+
+
+def _finite_number(value: object) -> bool:
+    return _number(value) and isfinite(float(value))
+
+
+def _finite_nonnegative_number(value: object) -> bool:
+    return _finite_number(value) and float(value) >= 0.0
 
 
 def _number(value: object) -> bool:
