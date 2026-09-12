@@ -73,19 +73,20 @@ def assess_decision_evidence_completeness(
         _check_pre_registration(payload),
         _check_claim_boundaries(payload),
     )
-    missing = tuple(check.check_id for check in checks if check.status == EvidencePresence.MISSING)
+    missing = tuple(
+        check.check_id for check in checks if check.status == EvidencePresence.MISSING
+    )
     unavailable = tuple(
         check.check_id
         for check in checks
         if check.status == EvidencePresence.EXPLICITLY_UNAVAILABLE
     )
     present_count = sum(check.status == EvidencePresence.PRESENT for check in checks)
-    unavailable_count = len(unavailable)
     return DecisionEvidenceCompleteness(
         contract_version=CONTRACT_VERSION,
         contract_satisfied=not missing,
         present_count=present_count,
-        explicitly_unavailable_count=unavailable_count,
+        explicitly_unavailable_count=len(unavailable),
         missing_count=len(missing),
         missing_checks=missing,
         explicitly_unavailable_checks=unavailable,
@@ -155,9 +156,11 @@ def _check_execution_accounting(payload: Mapping[str, Any]) -> CompletenessCheck
         return _missing("execution_accounting", "required execution counts are missing")
     baseline_requests = int(counts["baseline_requests"])
     candidate_requests = int(counts["candidate_requests"])
-    if int(counts["baseline_successes"]) + int(counts["baseline_failures"]) != baseline_requests:
+    baseline_outcomes = int(counts["baseline_successes"]) + int(counts["baseline_failures"])
+    candidate_outcomes = int(counts["candidate_successes"]) + int(counts["candidate_failures"])
+    if baseline_outcomes != baseline_requests:
         return _missing("execution_accounting", "baseline success/failure counts are inconsistent")
-    if int(counts["candidate_successes"]) + int(counts["candidate_failures"]) != candidate_requests:
+    if candidate_outcomes != candidate_requests:
         return _missing("execution_accounting", "candidate success/failure counts are inconsistent")
     return _present("execution_accounting", "request outcomes reconcile to run cardinalities")
 
@@ -168,8 +171,10 @@ def _check_pairing(payload: Mapping[str, Any]) -> CompletenessCheck:
         return _missing("pairing", "pairing_audit block is missing")
     if not _nonnegative_int(pairing.get("matched_pair_count")):
         return _missing("pairing", "matched_pair_count is missing")
-    if not _number(pairing.get("coverage")) or not isinstance(pairing.get("ambiguous"), bool):
-        return _missing("pairing", "pair coverage or ambiguity state is missing")
+    if not _number(pairing.get("coverage")):
+        return _missing("pairing", "pair coverage is missing")
+    if not isinstance(pairing.get("ambiguous"), bool):
+        return _missing("pairing", "pair ambiguity state is missing")
     if bool(pairing["ambiguous"]) or float(pairing["coverage"]) < 1.0:
         return _unavailable(
             "pairing",
@@ -212,13 +217,22 @@ def _check_cost_evidence(payload: Mapping[str, Any]) -> CompletenessCheck:
     candidate = _mapping(cost.get("candidate"))
     if baseline is None or candidate is None:
         return _missing("cost_evidence", "baseline or candidate cost summary is missing")
-    required = ("request_cost_evidence_complete", "unknown_attempt_count", "reported_total_usd")
-    if not all(key in baseline for key in required) or not all(key in candidate for key in required):
-        return _missing("cost_evidence", "required cost provenance fields are missing")
+    required = (
+        "request_cost_evidence_complete",
+        "unknown_attempt_count",
+        "reported_total_usd",
+    )
+    if not all(key in baseline for key in required):
+        return _missing("cost_evidence", "required baseline cost provenance fields are missing")
+    if not all(key in candidate for key in required):
+        return _missing("cost_evidence", "required candidate cost provenance fields are missing")
     complete = bool(baseline["request_cost_evidence_complete"]) and bool(
         candidate["request_cost_evidence_complete"]
     )
-    totals_present = baseline["reported_total_usd"] is not None and candidate["reported_total_usd"] is not None
+    totals_present = (
+        baseline["reported_total_usd"] is not None
+        and candidate["reported_total_usd"] is not None
+    )
     if not complete or not totals_present:
         return _unavailable(
             "cost_evidence",
@@ -271,8 +285,7 @@ def _check_change_gate(payload: Mapping[str, Any]) -> CompletenessCheck:
         return _missing("change_gate", "change_gate_result block is missing")
     if not _nonempty_string(gate.get("decision")):
         return _missing("change_gate", "change-gate decision is missing")
-    checks = gate.get("checks")
-    if not _sequence(checks):
+    if not _sequence(gate.get("checks")):
         return _missing("change_gate", "change-gate checks are missing")
     final_decision = payload.get("final_decision")
     if str(gate["decision"]).lower() != str(final_decision).lower():
@@ -287,10 +300,10 @@ def _check_experiment_provenance(payload: Mapping[str, Any]) -> CompletenessChec
     required = ("spec_sha256", "spec_commit_sha", "spec_committed_and_clean")
     if not all(key in provenance for key in required):
         return _missing("experiment_provenance", "spec provenance fields are missing")
-    if not _nonempty_string(provenance.get("spec_sha256")) or not _nonempty_string(
-        provenance.get("spec_commit_sha")
-    ):
-        return _missing("experiment_provenance", "spec hash or commit SHA is empty")
+    if not _nonempty_string(provenance.get("spec_sha256")):
+        return _missing("experiment_provenance", "spec hash is empty")
+    if not _nonempty_string(provenance.get("spec_commit_sha")):
+        return _missing("experiment_provenance", "spec commit SHA is empty")
     if provenance.get("spec_committed_and_clean") is True:
         return _present("experiment_provenance", "committed spec provenance is explicit")
     return _unavailable(
@@ -303,10 +316,10 @@ def _check_pre_registration(payload: Mapping[str, Any]) -> CompletenessCheck:
     registration = _mapping(payload.get("pre_registration"))
     if registration is None:
         return _missing("pre_registration", "pre_registration block is missing")
-    if not _nonempty_string(registration.get("evidence_class")) or not _nonempty_string(
-        registration.get("reason")
-    ):
-        return _missing("pre_registration", "pre-registration evidence class or reason is missing")
+    if not _nonempty_string(registration.get("evidence_class")):
+        return _missing("pre_registration", "pre-registration evidence class is missing")
+    if not _nonempty_string(registration.get("reason")):
+        return _missing("pre_registration", "pre-registration reason is missing")
     git_proven = registration.get("git_proven_before_execution")
     if not isinstance(git_proven, bool):
         return _missing("pre_registration", "git_proven_before_execution is missing")
@@ -321,10 +334,10 @@ def _check_pre_registration(payload: Mapping[str, Any]) -> CompletenessCheck:
 def _check_claim_boundaries(payload: Mapping[str, Any]) -> CompletenessCheck:
     if "limitations" not in payload or "unsupported_claims" not in payload:
         return _missing("claim_boundaries", "limitations or unsupported_claims is missing")
-    if not isinstance(payload.get("limitations"), list) or not isinstance(
-        payload.get("unsupported_claims"), list
-    ):
-        return _missing("claim_boundaries", "claim-boundary fields must be explicit lists")
+    if not isinstance(payload.get("limitations"), list):
+        return _missing("claim_boundaries", "limitations must be an explicit list")
+    if not isinstance(payload.get("unsupported_claims"), list):
+        return _missing("claim_boundaries", "unsupported_claims must be an explicit list")
     return _present("claim_boundaries", "limitations and unsupported claims are explicit")
 
 
@@ -333,7 +346,11 @@ def _mapping(value: object) -> Mapping[str, Any] | None:
 
 
 def _sequence(value: object) -> bool:
-    return isinstance(value, Sequence) and not isinstance(value, (str, bytes)) and len(value) > 0
+    return (
+        isinstance(value, Sequence)
+        and not isinstance(value, (str, bytes))
+        and len(value) > 0
+    )
 
 
 def _nonempty_string(value: object) -> bool:
@@ -353,7 +370,11 @@ def _number(value: object) -> bool:
 
 
 def _present(check_id: str, reason: str) -> CompletenessCheck:
-    return CompletenessCheck(check_id=check_id, status=EvidencePresence.PRESENT, reason=reason)
+    return CompletenessCheck(
+        check_id=check_id,
+        status=EvidencePresence.PRESENT,
+        reason=reason,
+    )
 
 
 def _unavailable(check_id: str, reason: str) -> CompletenessCheck:
@@ -365,4 +386,8 @@ def _unavailable(check_id: str, reason: str) -> CompletenessCheck:
 
 
 def _missing(check_id: str, reason: str) -> CompletenessCheck:
-    return CompletenessCheck(check_id=check_id, status=EvidencePresence.MISSING, reason=reason)
+    return CompletenessCheck(
+        check_id=check_id,
+        status=EvidencePresence.MISSING,
+        reason=reason,
+    )
