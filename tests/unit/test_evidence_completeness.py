@@ -136,6 +136,17 @@ def test_ambiguous_pairing_is_explicitly_unavailable_not_silent_missing() -> Non
     assert statuses["pairing"] == EvidencePresence.EXPLICITLY_UNAVAILABLE
 
 
+def test_pairing_rejects_nonfinite_or_out_of_range_coverage() -> None:
+    for invalid_coverage in (float("nan"), float("inf"), -0.1, 1.1):
+        payload = _complete_payload()
+        payload["pairing_audit"]["coverage"] = invalid_coverage
+
+        result = assess_decision_evidence_completeness(payload)
+
+        assert result.contract_satisfied is False
+        assert "pairing" in result.missing_checks
+
+
 def test_zero_quality_trials_are_explicitly_unavailable() -> None:
     payload = _complete_payload()
     payload["quality"].update(
@@ -150,6 +161,37 @@ def test_zero_quality_trials_are_explicitly_unavailable() -> None:
     statuses = _status_by_id(payload)
 
     assert statuses["quality"] == EvidencePresence.EXPLICITLY_UNAVAILABLE
+
+
+def test_malformed_cost_completeness_boolean_breaks_contract() -> None:
+    payload = _complete_payload()
+    payload["cost_evidence"]["baseline"]["request_cost_evidence_complete"] = "false"
+
+    result = assess_decision_evidence_completeness(payload)
+
+    assert result.contract_satisfied is False
+    assert "cost_evidence" in result.missing_checks
+
+
+def test_complete_cost_cannot_contain_unknown_attempts() -> None:
+    payload = _complete_payload()
+    payload["cost_evidence"]["candidate"]["unknown_attempt_count"] = 1
+
+    result = assess_decision_evidence_completeness(payload)
+
+    assert result.contract_satisfied is False
+    assert "cost_evidence" in result.missing_checks
+
+
+def test_complete_cost_requires_finite_nonnegative_total() -> None:
+    for invalid_total in (float("nan"), float("inf"), -0.001, "0.01"):
+        payload = _complete_payload()
+        payload["cost_evidence"]["candidate"]["reported_total_usd"] = invalid_total
+
+        result = assess_decision_evidence_completeness(payload)
+
+        assert result.contract_satisfied is False
+        assert "cost_evidence" in result.missing_checks
 
 
 def test_gate_decision_conflict_breaks_contract() -> None:
