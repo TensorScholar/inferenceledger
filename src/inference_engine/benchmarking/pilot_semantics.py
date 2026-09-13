@@ -1,0 +1,213 @@
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, replace
+from decimal import Decimal
+from typing import Sequence
+
+from ..domain.models.economics import ExactRequestCostEvidence, canonical_decimal_text, decimal_from_text
+from ..infrastructure.telemetry.request_log import RequestTrace
+from .pilot_contract import (
+    AcquisitionSemantics,
+    MeasurementSemantics,
+    PilotInstanceContract,
+    SemanticEnforcementMode,
+)
+
+
+@dataclass(frozen=True)
+class PilotArmEvidenceSummary:
+    acquisition: AcquisitionSemantics
+    request_count: int
+    provider_attempt_count: int
+    unknown_cost_attempt_count: int
+    exact_cost_complete: bool
+    exact_total_decimal: str | None
+    currency: str
+
+    def as_dict(self) -> dict[str, object]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class PilotSemanticValidation:
+    valid_for_full_semantics: bool
+    violations: tuple[str, ...]
+    baseline: PilotArmEvidenceSummary
+    candidate: PilotArmEvidenceSummary
+
+    def as_dict(self) -> dict[str, object]:
+        return asdict(self)
+
+
+def validate_pilot_semantics(
+    *,
+    contract: PilotInstanceContract,
+    baseline_acquisition: AcquisitionSemantics,
+    candidate_acquisition: AcquisitionSemantics,
+    baseline_traces: Sequence[RequestTrace],
+    candidate_traces: Sequence[RequestTrace],
+    baseline_exact_costs: Sequence[ExactRequestCostEvidence],
+    candidate_exact_costs: Sequence[ExactRequestCostEvidence],
+) -> PilotSemanticValidation:
+    """Validate the claim-bearing semantics of one frozen comparative pilot evidence set."""
+    violations: list[str] = []
+    if baseline_acquisition != contract.baseline_acquisition:
+        violations.append("stored baseline acquisition semantics disagree with frozen pilot contract")
+    if candidate_acquisition != contract.candidate_acquisition:
+        violations.append("stored candidate acquisition semantics disagree with frozen pilot contract")
+
+    baseline_summary = _validate_arm(
+        arm="baseline",
+        acquisition=baseline_acquisition,
+        traces=baseline_traces,
+        exact_costs=baseline_exact_costs,
+        currency=contract.economic.currency,
+        violations=violations,
+    )
+    candidate_summary = _validate_arm(
+        arm="candidate",
+        acquisition=candidate_acquisition,
+        traces=candidate_traces,
+        exact_costs=candidate_exact_costs,
+        currency=contract.economic.currency,
+        violations=violations,
+    )
+
+    if baseline_acquisition.measurement != MeasurementSemantics.OBSERVED:
+        violations.append(
+            "baseline measurement is not OBSERVED; pilot quality/reliability/latency/economic approval is unsupported"
+        )
+    if candidate_acquisition.measurement != MeasurementSemantics.OBSERVED:
+        violations.append(
+            "candidate measurement is not OBSERVED; pilot quality/reliability/latency/economic approval is unsupported"
+        )
+
+    return PilotSemanticValidation(
+        valid_for_full_semantics=not violations,
+        violations=tuple(violations),
+        baseline=baseline_summary,
+        candidate=candidate_summary,
+    )
+
+
+def derive_statistical_cost_traces(
+    traces: Sequence[RequestTrace],
+    exact_costs: Sequence[ExactRequestCostEvidence],
+) -> list[RequestTrace]:
+    """Derive numeric cost observations from authoritative exact monetary evidence.
+
+    Statistical primitives currently consume floats. Conversion occurs only here after exact values
+    have been validated and persisted; the resulting floats are non-authoritative analysis values.
+    """
+    exact_by_id = {item.request_id: item for item in exact_costs}
+    result: list[RequestTrace] = []
+    for trace in traces:
+        exact = exact_by_id.get(trace.request_id)
+        if exact is None:
+            result.append(
+                replace(trace, estimated_cost_usd=None, cost_evidence_complete=False)
+            )
+            continue
+        value = float(decimal_from_text(exact.total_decimal)) if exact.total_decimal is not None else None
+        result.append(
+            replace(
+                trace,
+                estimated_cost_usd=value,
+                cost_evidence_complete=exact.complete,
+            )
+        )
+    return result
+
+
+def study_decision_for_gate(
+    *,
+    gate_decision: str,
+    contract: PilotInstanceContract,
+    validation: PilotSemanticValidation,
+    mode: SemanticEnforcementMode,
+) -> str:
+    """Map the internal Change Gate into the preregistered study vocabulary.
+
+    FULL_INFERENCELEDGER fails closed at the study-claim boundary. The semantics ablation receives
+    the same evidence and gate result but bypasses only this semantic-validity override.
+    """
+    if mode == SemanticEnforcementMode.FULL_INFERENCELEDGER and not validation.valid_for_full_semantics:
+        return "ABSTAIN"
+    return contract.study_outputs.map_gate_decision(gate_decision)
+
+
+def _validate_arm(
+    *,
+    arm: str,
+    acquisition: AcquisitionSemantics,
+    traces: Sequence[RequestTrace],
+    exact_costs: Sequence[ExactRequestCostEvidence],
+    currency: str,
+    violations: list[str],
+) -> PilotArmEvidenceSummary:
+    trace_by_id = {trace.request_id: trace for trace in traces}
+    if len(trace_by_id) != len(traces):
+        violations.append(f"{arm} traces contain duplicate request ids")
+    exact_by_id = {item.request_id: item for item in exact_costs}
+    if len(exact_by_id) != len(exact_costs):
+        violations.append(f"{arm} exact-cost evidence contains duplicate request ids")
+    if set(trace_by_id) != set(exact_by_id):
+        violations.append(
+            f"{arm} exact monetary coverage differs from trace coverage: "
+            f"trace_only={sorted(set(trace_by_id) - set(exact_by_id))}, "
+            f"cost_only={sorted(set(exact_by_id) - set(trace_by_id))}"
+        )
+
+    unknown_attempts = 0
+    attempt_count = 0
+    all_complete = bool(traces) or not traces
+    total = Decimal(0)
+    for request_id in sorted(set(trace_by_id) & set(exact_by_id)):
+        trace = trace_by_id[request_id]
+        exact = exact_by_id[request_id]
+        if exact.currency != currency:
+            violations.append(
+                f"{arm} request {request_id} exact currency {exact.currency} != frozen {currency}"
+            )
+        if trace.provider_attempt_count != len(exact.attempts):
+            violations.append(
+                f"{arm} request {request_id} exact attempt count does not match canonical trace"
+            )
+        if trace.provider_attempt_count > 0 and not trace.provider_attempts:
+            violations.append(
+                f"{arm} request {request_id} has provider attempts but lacks attempt-chain evidence"
+            )
+        attempt_count += len(exact.attempts)
+        unknown_attempts += sum(not attempt.known for attempt in exact.attempts)
+        if not exact.complete or exact.total_decimal is None:
+            all_complete = False
+        else:
+            total += decimal_from_text(exact.total_decimal)
+
+    if unknown_attempts:
+        violations.append(
+            f"{arm} contains {unknown_attempts} economically relevant attempt(s) with unknown exact cost"
+        )
+    if acquisition.measurement == MeasurementSemantics.ESTIMATED:
+        observed_attempts = sum(trace.provider_attempt_count for trace in traces)
+        if observed_attempts:
+            violations.append(
+                f"{arm} is ESTIMATED but contains {observed_attempts} observed provider attempt(s)"
+            )
+        if any(trace.latency_ms != 0 for trace in traces):
+            violations.append(f"{arm} is ESTIMATED but carries measured-looking latency values")
+        if any(trace.error_type is not None for trace in traces):
+            violations.append(f"{arm} is ESTIMATED but carries observed failure outcomes")
+        if any(exact.total_decimal is not None for exact in exact_costs):
+            violations.append(f"{arm} is ESTIMATED but carries observed/reported monetary totals")
+
+    exact_total = canonical_decimal_text(total) if all_complete else None
+    return PilotArmEvidenceSummary(
+        acquisition=acquisition,
+        request_count=len(traces),
+        provider_attempt_count=attempt_count,
+        unknown_cost_attempt_count=unknown_attempts,
+        exact_cost_complete=all_complete,
+        exact_total_decimal=exact_total,
+        currency=currency,
+    )
