@@ -7,12 +7,15 @@ from pathlib import Path
 
 from ....benchmarking.context_store import SQLiteBenchmarkContextStore
 from ....benchmarking.harness import BenchmarkReport, summarize_traces, write_report
+from ....benchmarking.pilot_contract import AcquisitionSemantics
+from ....benchmarking.pilot_evidence_store import SQLitePilotEvidenceStore
 from ....benchmarking.segmentation import (
     BenchmarkRequestContext,
     SegmentEvidenceSummary,
     summarize_segments,
 )
 from ....benchmarking.sqlite_ledger import SQLiteBenchmarkLedger
+from ....domain.models.economics import ExactRequestCostEvidence
 from ....infrastructure.telemetry.request_log import RequestTrace, RouteTrace
 
 
@@ -39,6 +42,8 @@ def persist_benchmark_run(
     report_path: Path | None = None,
     segment_report_path: Path | None = None,
     additional_limitations: Sequence[str] = (),
+    pilot_acquisition: AcquisitionSemantics | None = None,
+    exact_cost_evidence: Sequence[ExactRequestCostEvidence] = (),
 ) -> PersistedBenchmarkRun:
     """Persist one run through the authoritative pilot evidence boundary.
 
@@ -46,11 +51,21 @@ def persist_benchmark_run(
     resulting traces, route traces, and immutable workload contexts to this service. The service
     owns run summarization, segment summarization, SQLite persistence, and optional deterministic
     report artifacts so those meanings cannot drift between adapters.
+
+    Prospective comparative-pilot runs additionally provide acquisition semantics plus exact
+    decimal-string request/attempt cost evidence. Those pilot surfaces are persisted separately
+    from legacy float columns; they are required together and must cover exactly the same requests.
     """
     trace_list = list(traces)
     context_list = list(request_contexts)
     route_list = list(route_traces)
+    exact_list = list(exact_cost_evidence)
     _require_exact_context_trace_coverage(context_list, trace_list)
+    _validate_optional_pilot_evidence(
+        traces=trace_list,
+        acquisition=pilot_acquisition,
+        exact_costs=exact_list,
+    )
 
     report = summarize_traces(
         workload_path=workload_path,
@@ -92,7 +107,49 @@ def persist_benchmark_run(
         run_id=run_id,
         contexts=context_list,
     )
+    if pilot_acquisition is not None:
+        SQLitePilotEvidenceStore(sqlite_ledger_path).record_run(
+            run_id=run_id,
+            acquisition=pilot_acquisition,
+            exact_costs=exact_list,
+            expected_request_ids=[trace.request_id for trace in trace_list],
+        )
     return PersistedBenchmarkRun(report=report, segments=segments)
+
+
+def _validate_optional_pilot_evidence(
+    *,
+    traces: Sequence[RequestTrace],
+    acquisition: AcquisitionSemantics | None,
+    exact_costs: Sequence[ExactRequestCostEvidence],
+) -> None:
+    if acquisition is None and exact_costs:
+        raise ValueError("pilot exact monetary evidence requires explicit acquisition semantics")
+    if acquisition is not None and not exact_costs and traces:
+        raise ValueError("pilot acquisition semantics require exact monetary evidence for every request")
+    if acquisition is None:
+        return
+
+    exact_by_request = {item.request_id: item for item in exact_costs}
+    if len(exact_by_request) != len(exact_costs):
+        raise ValueError("pilot exact monetary evidence contains duplicate request ids")
+    trace_ids = {trace.request_id for trace in traces}
+    if set(exact_by_request) != trace_ids:
+        raise ValueError(
+            "pilot exact monetary evidence requires exact trace coverage; "
+            f"missing={sorted(trace_ids - set(exact_by_request))}, "
+            f"unexpected={sorted(set(exact_by_request) - trace_ids)}"
+        )
+    for trace in traces:
+        exact = exact_by_request[trace.request_id]
+        if len(exact.attempts) != trace.provider_attempt_count:
+            raise ValueError(
+                f"pilot exact attempt count disagrees with trace for request {trace.request_id}"
+            )
+        if trace.provider_attempts and len(trace.provider_attempts) != len(exact.attempts):
+            raise ValueError(
+                f"pilot exact attempt chain disagrees with canonical attempts for request {trace.request_id}"
+            )
 
 
 def _require_exact_context_trace_coverage(
