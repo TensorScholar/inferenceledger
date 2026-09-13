@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Any
 
 from ....benchmarking.change_gate import (
     evaluate_change_gate,
@@ -36,6 +37,7 @@ from ....benchmarking.reconciliation import reconcile_run_costs
 from ....benchmarking.segmentation import summarize_segments
 from ....benchmarking.sqlite_ledger import SQLiteBenchmarkLedger
 from ....benchmarking.statistics import PairedBootstrapConfig
+from ....infrastructure.telemetry.request_log import RequestTrace
 
 
 @dataclass(frozen=True)
@@ -243,6 +245,11 @@ def decide_stored_change(request: MigrationDecisionRequest) -> MigrationDecision
         experiment_provenance=snapshot_as_dict(snapshot),
         pre_registration=pre_registration_as_dict(pre_registration),
     )
+    _replace_cost_classification_rule(
+        payload,
+        baseline_traces=baseline_traces,
+        candidate_traces=candidate_traces,
+    )
     write_decision_json(payload, output_dir / "decision.json")
     write_decision_markdown(payload, output_dir / "decision.md")
 
@@ -272,3 +279,30 @@ def _load_runtime(path: Path | None) -> dict[str, object]:
         return {}
     loaded = json.loads(path.read_text(encoding="utf-8"))
     return loaded if isinstance(loaded, dict) else {}
+
+
+def _replace_cost_classification_rule(
+    payload: dict[str, Any],
+    *,
+    baseline_traces: list[RequestTrace],
+    candidate_traces: list[RequestTrace],
+) -> None:
+    cost_evidence = payload.get("cost_evidence")
+    if not isinstance(cost_evidence, dict):
+        return
+    kinds: set[str] = set()
+    sources: set[str] = set()
+    for trace in [*baseline_traces, *candidate_traces]:
+        for attempt in trace.provider_attempts:
+            kinds.add(attempt.cost_evidence.value)
+            if attempt.cost_source:
+                sources.add(attempt.cost_source)
+    kind_text = ", ".join(sorted(kinds)) if kinds else "none"
+    source_text = ", ".join(sorted(sources)) if sources else "none"
+    cost_evidence["classification_rule"] = (
+        f"Observed attempt cost-evidence kinds: {kind_text}; observed cost sources: {source_text}. "
+        "REPORTED_BY_EXECUTION_STACK means the named execution stack reported the amount; "
+        "CALCULATED_FROM_USAGE means reconstruction from observed usage plus identified pricing "
+        "provenance; UNKNOWN remains unresolved. No attempt-cost kind is automatically provider-"
+        "ledger or final-invoice truth."
+    )
