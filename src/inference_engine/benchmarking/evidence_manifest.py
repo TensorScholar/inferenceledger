@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from hashlib import sha256
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
-from .pilot_contract import ArtifactRetention, PILOT_MANIFEST_VERSION
+from .pilot_contract import PILOT_MANIFEST_VERSION, ArtifactRetention
 
 
 @dataclass(frozen=True, order=True)
@@ -43,12 +44,16 @@ class EvidenceManifestEntry:
             raise ValueError("manifest byte-bearing/reference entry requires non-negative byte_size")
         if self.explicitly_unavailable_reason is not None:
             raise ValueError("available manifest entries must not carry unavailable reason")
-        if self.retention == ArtifactRetention.COMMITTED_SANITIZED:
-            if self.verification != "LOCAL_BYTES":
-                raise ValueError("committed/sanitized manifest entries require LOCAL_BYTES verification")
-        elif self.retention == ArtifactRetention.PRIVATE_RAW_HASH_REFERENCED:
-            if self.verification != "HASH_REFERENCE_ONLY":
-                raise ValueError("private raw manifest entries require HASH_REFERENCE_ONLY verification")
+        if (
+            self.retention == ArtifactRetention.COMMITTED_SANITIZED
+            and self.verification != "LOCAL_BYTES"
+        ):
+            raise ValueError("committed/sanitized manifest entries require LOCAL_BYTES verification")
+        if (
+            self.retention == ArtifactRetention.PRIVATE_RAW_HASH_REFERENCED
+            and self.verification != "HASH_REFERENCE_ONLY"
+        ):
+            raise ValueError("private raw manifest entries require HASH_REFERENCE_ONLY verification")
 
 
 @dataclass(frozen=True)
