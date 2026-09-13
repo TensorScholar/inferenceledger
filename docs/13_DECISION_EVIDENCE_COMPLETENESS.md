@@ -1,6 +1,6 @@
 # Decision Evidence Completeness Contract
 
-**Status:** proposed implementation on `feature/decision-evidence-completeness` pending CI.  
+**Status:** versioned representation contract v1 under PR #28 review.  
 **Scope:** baseline → candidate migration-decision artifacts.  
 **Provider calls:** none.  
 **Spend:** $0.
@@ -112,9 +112,9 @@ The CLI performs no provider, account, model, or network calls.
 
 ## Product role
 
-This closes one of the remaining **sellable-MVP evidence-packaging** gaps identified in the
-progress tracker: a customer or reviewer should not need repository archaeology to discover
-that an evidence surface was absent.
+This addresses a remaining **evidence-packaging** gap identified in the progress tracker: a
+reviewer should not need repository archaeology to discover that an evidence surface was absent.
 
-The next product step is still external/customer validation, not broader infrastructure.
-Completeness must precede strong claims, but completeness alone is not validation.
+The next strategic milestone remains comparative external decision-value validation, after only
+the pilot-critical engineering required to make that study trustworthy. Broader infrastructure
+is not justified by completeness alone.
