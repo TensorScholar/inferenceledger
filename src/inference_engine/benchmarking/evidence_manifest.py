@@ -244,9 +244,9 @@ def _optional_text(value: object) -> str | None:
 def _optional_int(value: object) -> int | None:
     if value is None:
         return None
-    if isinstance(value, bool):
+    if isinstance(value, bool) or not isinstance(value, int):
         raise ValueError("manifest byte_size must be integer or null")
-    return int(value)
+    return value
 
 
 def _required_bool(value: object) -> bool:
