@@ -29,5 +29,7 @@ must not override the canonical product decision above:
 - [11 OpenRouter Gateway Billing Validation](./11_OPENROUTER_GATEWAY_BILLING_VALIDATION.md): Mission 6B-OR pre-registration. OpenRouter request-level gateway billing reconciliation. Not direct OpenAI billing and not final-invoice validation.
 - [12 OpenRouter Evidence Semantics](./12_OPENROUTER_EVIDENCE_SEMANTICS.md): Mission 6C post-hoc semantic audit. Historical 6B-OR remains `VALIDATED_MISMATCH`. Zero provider calls.
 - [13 Decision Evidence Completeness Contract](./13_DECISION_EVIDENCE_COMPLETENESS.md): fail-closed representation contract for migration-decision bundles; distinguishes explicit unavailability from silent missing evidence.
+- [14 Comparative External Pilot Protocol](./14_COMPARATIVE_EXTERNAL_PILOT_PROTOCOL.md): prospectively frozen methodology for the first comparative external decision-value pilot; concrete external owner/workload values remain execution-blocking until independently supplied and Git-locked.
+- [15 Pilot Implementation Gap Matrix](./15_PILOT_IMPLEMENTATION_GAP_MATRIX.md): maps the frozen protocol to the minimum Task 3–4 engineering required before execution and explicitly defers non-pilot infrastructure.
 
 An unknown or potentially billable execution cost must never be silently represented as zero.
