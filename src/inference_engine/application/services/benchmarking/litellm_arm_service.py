@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import importlib
 import json
 import time
 from dataclasses import dataclass, replace
@@ -248,7 +249,7 @@ def _completion_kwargs(
 
 def _load_litellm() -> tuple[Any, Any]:
     try:
-        import litellm
+        litellm = importlib.import_module("litellm")
     except ImportError as exc:
         raise SystemExit(
             "LiteLLM is not installed in this interpreter. Use the isolated Mission 4 "
@@ -294,9 +295,9 @@ def _payload_dict(payload: object) -> dict[str, object]:
     if hasattr(payload, "model_dump"):
         dumped = payload.model_dump()
         if isinstance(dumped, dict):
-            return copy.deepcopy(dumped)
+            return {str(key): copy.deepcopy(value) for key, value in dumped.items()}
     if isinstance(payload, dict):
-        return copy.deepcopy(payload)
+        return {str(key): copy.deepcopy(value) for key, value in payload.items()}
     raise TypeError(f"LiteLLM standard_logging_object has unsupported type {type(payload)!r}")
 
 
