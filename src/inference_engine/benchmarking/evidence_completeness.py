@@ -340,7 +340,13 @@ def _check_experiment_provenance(payload: Mapping[str, Any]) -> CompletenessChec
         return _missing("experiment_provenance", "spec hash is empty")
     if not _nonempty_string(provenance.get("spec_commit_sha")):
         return _missing("experiment_provenance", "spec commit SHA is empty")
-    if provenance.get("spec_committed_and_clean") is True:
+    committed_and_clean = provenance.get("spec_committed_and_clean")
+    if not isinstance(committed_and_clean, bool):
+        return _missing(
+            "experiment_provenance",
+            "spec_committed_and_clean must be a boolean",
+        )
+    if committed_and_clean:
         return _present("experiment_provenance", "committed spec provenance is explicit")
     return _unavailable(
         "experiment_provenance",
@@ -356,11 +362,22 @@ def _check_pre_registration(payload: Mapping[str, Any]) -> CompletenessCheck:
         return _missing("pre_registration", "pre-registration evidence class is missing")
     if not _nonempty_string(registration.get("reason")):
         return _missing("pre_registration", "pre-registration reason is missing")
+    evidence_class = str(registration["evidence_class"]).upper()
     git_proven = registration.get("git_proven_before_execution")
     if not isinstance(git_proven, bool):
         return _missing("pre_registration", "git_proven_before_execution is missing")
-    if git_proven and str(registration["evidence_class"]).upper() == "GIT_PROVEN":
+    if git_proven:
+        if evidence_class != "GIT_PROVEN":
+            return _missing(
+                "pre_registration",
+                "git_proven_before_execution conflicts with evidence_class",
+            )
         return _present("pre_registration", "Git-proven pre-registration evidence is explicit")
+    if evidence_class == "GIT_PROVEN":
+        return _missing(
+            "pre_registration",
+            "GIT_PROVEN evidence_class conflicts with git_proven_before_execution=false",
+        )
     return _unavailable(
         "pre_registration",
         "pre-registration is explicitly not Git-proven; no stronger chronology claim is allowed",
