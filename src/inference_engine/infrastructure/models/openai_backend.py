@@ -225,13 +225,15 @@ class OpenAIBackend(AbstractModelBackend):
                 yield chunk.choices[0].delta.content
 
     async def health_check(self) -> bool:
-        """Check provider API health."""
+        """Check model availability without issuing an inference request.
+
+        The client is configured with ``max_retries=0``. Health checking therefore uses model
+        metadata retrieval and cannot silently create a billable Chat Completions attempt that is
+        absent from the economic ledger. OpenAI-compatible endpoints that do not implement this
+        capability fail the health check rather than falling back to an untracked inference probe.
+        """
         try:
-            await self.client.chat.completions.create(
-                model=self.model_name,
-                messages=[{"role": "user", "content": "ping"}],
-                max_tokens=1,
-            )
+            await self.client.models.retrieve(self.model_name)
             return True
         except Exception as exc:
             logger.error(
