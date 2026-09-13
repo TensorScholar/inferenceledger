@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import Sequence
 
 from ..domain.models.economics import ExactRequestCostEvidence, canonical_decimal_text, decimal_from_text
-from ..domain.models.execution import CostEvidenceKind
+from ..domain.models.execution import CostEvidenceKind, ProviderAttempt
 from ..infrastructure.telemetry.request_log import RequestTrace
 from .pilot_contract import (
     AcquisitionSemantics,
@@ -97,10 +97,12 @@ def derive_statistical_cost_traces(
     traces: Sequence[RequestTrace],
     exact_costs: Sequence[ExactRequestCostEvidence],
 ) -> list[RequestTrace]:
-    """Derive numeric cost observations from authoritative exact monetary evidence.
+    """Derive numeric analysis traces from authoritative exact monetary evidence.
 
     Statistical primitives currently consume floats. Conversion occurs only here after exact values
-    have been validated and persisted; the resulting floats are non-authoritative analysis values.
+    have been validated and persisted. Attempt-level compatibility values are rebuilt from the same
+    exact sidecar so ``RequestTrace``'s attempt-sum invariant continues to hold even when the exact
+    decimal contains precision not preserved by a legacy float.
     """
     exact_by_id = {item.request_id: item for item in exact_costs}
     result: list[RequestTrace] = []
@@ -109,6 +111,7 @@ def derive_statistical_cost_traces(
         if exact is None:
             result.append(replace(trace, estimated_cost_usd=None, cost_evidence_complete=False))
             continue
+        derived_attempts = _derive_attempts(trace.provider_attempts, exact)
         value = (
             float(decimal_from_text(exact.total_decimal))
             if exact.total_decimal is not None
@@ -119,6 +122,7 @@ def derive_statistical_cost_traces(
                 trace,
                 estimated_cost_usd=value,
                 cost_evidence_complete=exact.complete,
+                provider_attempts=derived_attempts,
             )
         )
     return result
@@ -142,6 +146,61 @@ def study_decision_for_gate(
     ):
         return "ABSTAIN"
     return contract.study_outputs.map_gate_decision(gate_decision)
+
+
+def _derive_attempts(
+    provider_attempts: tuple[ProviderAttempt, ...],
+    exact: ExactRequestCostEvidence,
+) -> tuple[ProviderAttempt, ...]:
+    if not provider_attempts or len(provider_attempts) != len(exact.attempts):
+        return provider_attempts
+    derived: list[ProviderAttempt] = []
+    for legacy, authoritative in zip(provider_attempts, exact.attempts, strict=True):
+        if authoritative.evidence_kind == CostEvidenceKind.UNKNOWN:
+            derived.append(
+                replace(
+                    legacy,
+                    calculated_cost_usd=None,
+                    reported_cost_usd=None,
+                    cost_evidence=CostEvidenceKind.UNKNOWN,
+                    pricing_table_version=None,
+                    pricing_record_id=None,
+                    pricing_observed_at=None,
+                    pricing_source_url=None,
+                    cost_source=None,
+                    cost_source_record_id=None,
+                )
+            )
+            continue
+        assert authoritative.amount_decimal is not None
+        amount = float(decimal_from_text(authoritative.amount_decimal))
+        if authoritative.evidence_kind == CostEvidenceKind.REPORTED_BY_EXECUTION_STACK:
+            derived.append(
+                replace(
+                    legacy,
+                    calculated_cost_usd=None,
+                    reported_cost_usd=amount,
+                    cost_evidence=CostEvidenceKind.REPORTED_BY_EXECUTION_STACK,
+                    pricing_table_version=None,
+                    pricing_record_id=None,
+                    pricing_observed_at=None,
+                    pricing_source_url=None,
+                    cost_source=authoritative.source,
+                    cost_source_record_id=authoritative.source_record_id,
+                )
+            )
+        else:
+            derived.append(
+                replace(
+                    legacy,
+                    calculated_cost_usd=amount,
+                    reported_cost_usd=None,
+                    cost_evidence=CostEvidenceKind.CALCULATED_FROM_USAGE,
+                    cost_source=None,
+                    cost_source_record_id=None,
+                )
+            )
+    return tuple(derived)
 
 
 def _validate_arm(
@@ -187,6 +246,19 @@ def _validate_arm(
             violations.append(
                 f"{arm} request {request_id} has provider attempts but lacks attempt-chain evidence"
             )
+        if trace.provider_attempts and len(trace.provider_attempts) == len(exact.attempts):
+            for legacy, authoritative in zip(trace.provider_attempts, exact.attempts, strict=True):
+                if legacy.cost_evidence != authoritative.evidence_kind:
+                    violations.append(
+                        f"{arm} request {request_id} attempt {authoritative.attempt_index} cost-evidence kind disagrees between canonical and exact surfaces"
+                    )
+                if (
+                    authoritative.source_record_id is not None
+                    and legacy.cost_source_record_id != authoritative.source_record_id
+                ):
+                    violations.append(
+                        f"{arm} request {request_id} attempt {authoritative.attempt_index} source record id disagrees between canonical and exact surfaces"
+                    )
         attempt_count += len(exact.attempts)
         for attempt in exact.attempts:
             observed_cost_kinds.add(attempt.evidence_kind)
