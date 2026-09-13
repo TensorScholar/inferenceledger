@@ -28,5 +28,6 @@ must not override the canonical product decision above:
 - [10 Provider Billing Validation Protocol](./10_PROVIDER_BILLING_VALIDATION_PROTOCOL.md): Mission 6A audit and 6B protocol lock. No provider calls and $0 spend. Provider billing-ledger and final-invoice validation remain `NOT_STARTED`.
 - [11 OpenRouter Gateway Billing Validation](./11_OPENROUTER_GATEWAY_BILLING_VALIDATION.md): Mission 6B-OR pre-registration. OpenRouter request-level gateway billing reconciliation. Not direct OpenAI billing and not final-invoice validation.
 - [12 OpenRouter Evidence Semantics](./12_OPENROUTER_EVIDENCE_SEMANTICS.md): Mission 6C post-hoc semantic audit. Historical 6B-OR remains `VALIDATED_MISMATCH`. Zero provider calls.
+- [13 Decision Evidence Completeness Contract](./13_DECISION_EVIDENCE_COMPLETENESS.md): fail-closed representation contract for migration-decision bundles; distinguishes explicit unavailability from silent missing evidence.
 
 An unknown or potentially billable execution cost must never be silently represented as zero.
