@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from collections.abc import Sequence
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any
 
 from ..domain.models.economics import (
     ExactAttemptCost,
@@ -181,12 +182,15 @@ def _exact_request_from_dict(raw: dict[str, Any]) -> ExactRequestCostEvidence:
     raw_attempts = raw.get("attempts")
     if not isinstance(raw_attempts, list):
         raise ValueError("stored exact request attempts must be an array")
+    raw_complete = raw.get("complete")
+    if not isinstance(raw_complete, bool):
+        raise ValueError("stored exact request complete flag must be boolean")
     attempts = tuple(_exact_attempt_from_dict(item) for item in raw_attempts)
     return ExactRequestCostEvidence(
         request_id=str(raw["request_id"]),
         currency=str(raw["currency"]),
         attempts=attempts,
-        complete=bool(raw["complete"]),
+        complete=raw_complete,
         total_decimal=_optional_text(raw.get("total_decimal")),
     )
 
