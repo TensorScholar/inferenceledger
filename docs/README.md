@@ -32,5 +32,6 @@ must not override the canonical product decision above:
 - [14 Comparative External Pilot Protocol](./14_COMPARATIVE_EXTERNAL_PILOT_PROTOCOL.md): prospectively frozen methodology for the first comparative external decision-value pilot; concrete external owner/workload values remain execution-blocking until independently supplied and Git-locked.
 - [15 Pilot Implementation Gap Matrix](./15_PILOT_IMPLEMENTATION_GAP_MATRIX.md): maps the frozen protocol to the minimum Task 3–4 engineering required before execution and explicitly defers non-pilot infrastructure.
 - [16 Authoritative Pilot Decision Path](./16_AUTHORITATIVE_PILOT_DECISION_PATH.md): Task-3 selected execution/import → shared run persistence → paired decision/report path; legacy aggregate comparison remains non-authoritative for the pilot.
+- [17 Pilot Evidence Contract](./17_PILOT_EVIDENCE_CONTRACT.md): Task-4 prospective exact-money, acquisition-semantics, retry/fallback visibility, manifest, evaluator, comparator-parity, study-output, and semantics-ablation contract on the authoritative path.
 
 An unknown or potentially billable execution cost must never be silently represented as zero.
