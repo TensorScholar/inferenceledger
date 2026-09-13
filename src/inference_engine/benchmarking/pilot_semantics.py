@@ -5,6 +5,7 @@ from decimal import Decimal
 from typing import Sequence
 
 from ..domain.models.economics import ExactRequestCostEvidence, canonical_decimal_text, decimal_from_text
+from ..domain.models.execution import CostEvidenceKind
 from ..infrastructure.telemetry.request_log import RequestTrace
 from .pilot_contract import (
     AcquisitionSemantics,
@@ -62,6 +63,7 @@ def validate_pilot_semantics(
         traces=baseline_traces,
         exact_costs=baseline_exact_costs,
         currency=contract.economic.currency,
+        rate_semantics=contract.economic.rate_semantics,
         violations=violations,
     )
     candidate_summary = _validate_arm(
@@ -70,6 +72,7 @@ def validate_pilot_semantics(
         traces=candidate_traces,
         exact_costs=candidate_exact_costs,
         currency=contract.economic.currency,
+        rate_semantics=contract.economic.rate_semantics,
         violations=violations,
     )
 
@@ -104,11 +107,13 @@ def derive_statistical_cost_traces(
     for trace in traces:
         exact = exact_by_id.get(trace.request_id)
         if exact is None:
-            result.append(
-                replace(trace, estimated_cost_usd=None, cost_evidence_complete=False)
-            )
+            result.append(replace(trace, estimated_cost_usd=None, cost_evidence_complete=False))
             continue
-        value = float(decimal_from_text(exact.total_decimal)) if exact.total_decimal is not None else None
+        value = (
+            float(decimal_from_text(exact.total_decimal))
+            if exact.total_decimal is not None
+            else None
+        )
         result.append(
             replace(
                 trace,
@@ -131,7 +136,10 @@ def study_decision_for_gate(
     FULL_INFERENCELEDGER fails closed at the study-claim boundary. The semantics ablation receives
     the same evidence and gate result but bypasses only this semantic-validity override.
     """
-    if mode == SemanticEnforcementMode.FULL_INFERENCELEDGER and not validation.valid_for_full_semantics:
+    if (
+        mode == SemanticEnforcementMode.FULL_INFERENCELEDGER
+        and not validation.valid_for_full_semantics
+    ):
         return "ABSTAIN"
     return contract.study_outputs.map_gate_decision(gate_decision)
 
@@ -143,6 +151,7 @@ def _validate_arm(
     traces: Sequence[RequestTrace],
     exact_costs: Sequence[ExactRequestCostEvidence],
     currency: str,
+    rate_semantics: str,
     violations: list[str],
 ) -> PilotArmEvidenceSummary:
     trace_by_id = {trace.request_id: trace for trace in traces}
@@ -160,8 +169,9 @@ def _validate_arm(
 
     unknown_attempts = 0
     attempt_count = 0
-    all_complete = bool(traces) or not traces
+    all_complete = True
     total = Decimal(0)
+    observed_cost_kinds: set[CostEvidenceKind] = set()
     for request_id in sorted(set(trace_by_id) & set(exact_by_id)):
         trace = trace_by_id[request_id]
         exact = exact_by_id[request_id]
@@ -178,12 +188,29 @@ def _validate_arm(
                 f"{arm} request {request_id} has provider attempts but lacks attempt-chain evidence"
             )
         attempt_count += len(exact.attempts)
-        unknown_attempts += sum(not attempt.known for attempt in exact.attempts)
+        for attempt in exact.attempts:
+            observed_cost_kinds.add(attempt.evidence_kind)
+            if not attempt.known:
+                unknown_attempts += 1
         if not exact.complete or exact.total_decimal is None:
             all_complete = False
         else:
             total += decimal_from_text(exact.total_decimal)
 
+    if (
+        CostEvidenceKind.CALCULATED_FROM_USAGE in observed_cost_kinds
+        and rate_semantics != "EXACT_RATE_STRINGS"
+    ):
+        violations.append(
+            f"{arm} uses calculated exact costs but frozen rate semantics are not EXACT_RATE_STRINGS"
+        )
+    if (
+        CostEvidenceKind.REPORTED_BY_EXECUTION_STACK in observed_cost_kinds
+        and rate_semantics != "NOT_APPLICABLE_REPORTED_CHARGE"
+    ):
+        violations.append(
+            f"{arm} uses execution-stack-reported charges but frozen rate semantics do not declare them non-reconstructed"
+        )
     if unknown_attempts:
         violations.append(
             f"{arm} contains {unknown_attempts} economically relevant attempt(s) with unknown exact cost"
