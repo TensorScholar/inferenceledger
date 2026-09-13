@@ -35,13 +35,18 @@ def main() -> int:
 
 
 def _run(args: argparse.Namespace) -> int:
+    semantic_mode = getattr(
+        args,
+        "semantic_mode",
+        SemanticEnforcementMode.FULL_INFERENCELEDGER.value,
+    )
     result = decide_stored_change(
         MigrationDecisionRequest(
             experiment_path=Path(args.experiment_path),
             sqlite_ledger_path=Path(args.sqlite_ledger_path),
             output_dir=Path(args.output_dir),
             runtime_json_path=Path(args.runtime_json) if args.runtime_json else None,
-            semantic_mode=SemanticEnforcementMode(args.semantic_mode),
+            semantic_mode=SemanticEnforcementMode(semantic_mode),
         )
     )
     print(result.message)
