@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass, replace
 from decimal import Decimal
-from typing import Sequence
 
-from ..domain.models.economics import ExactRequestCostEvidence, canonical_decimal_text, decimal_from_text
+from ..domain.models.economics import (
+    ExactRequestCostEvidence,
+    canonical_decimal_text,
+    decimal_from_text,
+)
 from ..domain.models.execution import CostEvidenceKind, ProviderAttempt
 from ..infrastructure.telemetry.request_log import RequestTrace
 from .pilot_contract import (
