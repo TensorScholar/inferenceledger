@@ -7,7 +7,7 @@ import time
 from dataclasses import dataclass, replace
 from hashlib import sha256
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 from ....benchmarking.eval import evaluate_text
 from ....benchmarking.experiment_provenance import (
@@ -24,6 +24,10 @@ from ....infrastructure.importers.litellm import (
 )
 from ....infrastructure.telemetry.request_log import JsonlRequestLog, RequestTrace
 from .run_evidence_service import persist_benchmark_run
+
+
+class _PayloadCapture(Protocol):
+    payloads: list[dict[str, object]]
 
 
 @dataclass(frozen=True)
@@ -81,7 +85,7 @@ def execute_litellm_arm(request: LiteLLMArmExecutionRequest) -> LiteLLMArmExecut
     ledger_path = output_dir / f"{run_id}.jsonl"
     request_log = JsonlRequestLog(ledger_path)
     litellm, capture_logger = _load_litellm()
-    capture = capture_logger()
+    capture: _PayloadCapture = capture_logger()
     litellm.logging_callback_manager.add_litellm_success_callback(capture)
     litellm.logging_callback_manager.add_litellm_failure_callback(capture)
 
@@ -270,7 +274,7 @@ def _load_litellm() -> tuple[Any, Any]:
 
 
 def _wait_for_single_payload(
-    capture: Any,
+    capture: _PayloadCapture,
     *,
     workload_item_id: str,
     timeout_seconds: float = 15.0,
