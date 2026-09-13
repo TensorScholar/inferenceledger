@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import json
 import shutil
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
+from hashlib import sha256
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any
 
 from ..domain.models.economics import ExactRequestCostEvidence
 from ..infrastructure.telemetry.request_log import RequestTrace
@@ -16,6 +18,7 @@ from .evidence_manifest import (
     verify_manifest,
     write_manifest,
 )
+from .harness import load_workload
 from .pilot_contract import (
     ArtifactRetention,
     PilotInstanceContract,
@@ -55,6 +58,13 @@ def load_pilot_decision_evidence(
     contract = load_optional_pilot_contract(experiment)
     if contract is None:
         return None
+
+    _validate_frozen_workload_identity(
+        experiment=experiment,
+        contract=contract,
+        baseline_traces=baseline_traces,
+        candidate_traces=candidate_traces,
+    )
 
     store = SQLitePilotEvidenceStore(sqlite_ledger_path)
     try:
@@ -252,6 +262,53 @@ def write_and_verify_pilot_manifest(
     return path
 
 
+def _validate_frozen_workload_identity(
+    *,
+    experiment: Mapping[str, Any],
+    contract: PilotInstanceContract,
+    baseline_traces: Sequence[RequestTrace],
+    candidate_traces: Sequence[RequestTrace],
+) -> None:
+    workload = experiment.get("workload")
+    if not isinstance(workload, Mapping):
+        raise ValueError("pilot experiment workload must be an object")
+
+    path_value = workload.get("path")
+    sha_value = workload.get("sha256")
+    item_count_value = workload.get("item_count")
+    if not isinstance(path_value, str) or not path_value.strip():
+        raise ValueError("pilot experiment workload.path is required")
+    if not isinstance(sha_value, str) or not sha_value.strip():
+        raise ValueError("pilot experiment workload.sha256 is required")
+    if isinstance(item_count_value, bool) or not isinstance(item_count_value, int):
+        raise ValueError("pilot experiment workload.item_count must be an integer")
+
+    if sha_value.strip().lower() != contract.workload.sha256:
+        raise ValueError("pilot experiment workload SHA-256 disagrees with frozen pilot contract")
+    if item_count_value != contract.workload.item_count:
+        raise ValueError("pilot experiment workload item_count disagrees with frozen pilot contract")
+
+    workload_path = Path(path_value)
+    data = workload_path.read_bytes()
+    actual_sha = sha256(data).hexdigest()
+    if actual_sha != contract.workload.sha256:
+        raise ValueError("pilot workload bytes disagree with frozen pilot contract SHA-256")
+
+    actual_items = load_workload(workload_path)
+    if len(actual_items) != contract.workload.item_count:
+        raise ValueError(
+            "pilot workload cardinality disagrees with frozen pilot contract: "
+            f"expected={contract.workload.item_count}, actual={len(actual_items)}"
+        )
+
+    for arm, traces in (("baseline", baseline_traces), ("candidate", candidate_traces)):
+        if len(traces) != contract.workload.item_count:
+            raise ValueError(
+                f"pilot {arm} trace cardinality disagrees with frozen workload item_count: "
+                f"expected={contract.workload.item_count}, actual={len(traces)}"
+            )
+
+
 def _private_raw_entries(hash_index_path: Path) -> list[EvidenceManifestEntry]:
     raw = json.loads(hash_index_path.read_text(encoding="utf-8"))
     if not isinstance(raw, list):
@@ -287,8 +344,6 @@ def _workload_path_from_experiment(experiment_path: Path) -> Path:
         raise ValueError("pilot workload.path is required")
     path = Path(str(workload["path"]))
     data = path.read_bytes()
-    from hashlib import sha256
-
     if sha256(data).hexdigest() != str(workload.get("sha256")):
         raise ValueError("pilot workload bytes disagree with frozen experiment hash")
     return path

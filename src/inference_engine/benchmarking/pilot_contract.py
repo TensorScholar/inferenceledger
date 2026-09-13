@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from enum import StrEnum
-from typing import Any, Mapping
+from typing import Any
 
 PILOT_PROTOCOL_ID = "comparative-external-pilot-v1"
 PILOT_EVIDENCE_CONTRACT_VERSION = "pilot-evidence-contract-v1"
@@ -357,9 +358,13 @@ def _parse_contract(raw: Mapping[str, Any]) -> PilotInstanceContract:
         version=_text(raw, "version"),
         protocol_id=_text(raw, "protocol_id"),
         external_owner=ExternalOwnerRecord(
-            organization_id_or_pseudonym=_text(_mapping(raw, "external_owner"), "organization_id_or_pseudonym"),
+            organization_id_or_pseudonym=_text(
+                _mapping(raw, "external_owner"), "organization_id_or_pseudonym"
+            ),
             accountable_role=_text(_mapping(raw, "external_owner"), "accountable_role"),
-            owns_or_approves_decision=_bool(_mapping(raw, "external_owner"), "owns_or_approves_decision"),
+            owns_or_approves_decision=_bool(
+                _mapping(raw, "external_owner"), "owns_or_approves_decision"
+            ),
             consent_confirmed=_bool(_mapping(raw, "external_owner"), "consent_confirmed"),
             requirements_approved_before_execution=_bool(
                 _mapping(raw, "external_owner"), "requirements_approved_before_execution"
