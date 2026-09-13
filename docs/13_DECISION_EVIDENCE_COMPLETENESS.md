@@ -1,6 +1,6 @@
 # Decision Evidence Completeness Contract
 
-**Status:** versioned representation contract v1 under PR #28 review.  
+**Status:** `decision-evidence-completeness-v1` ENGINEERING_VERIFIED; merged in PR #28.  
 **Scope:** baseline → candidate migration-decision artifacts.  
 **Provider calls:** none.  
 **Spend:** $0.
