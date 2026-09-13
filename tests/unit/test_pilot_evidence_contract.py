@@ -62,7 +62,6 @@ from inference_engine.infrastructure.importers.litellm_exact import (
 )
 from inference_engine.infrastructure.telemetry.request_log import RequestTrace
 
-
 _REQUIRED_ENDPOINTS = (
     "harmful_approval",
     "unsupported_approval",
