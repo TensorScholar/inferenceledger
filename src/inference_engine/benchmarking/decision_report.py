@@ -190,6 +190,7 @@ def _render_markdown(payload: Mapping[str, Any]) -> str:
     latency = _as_dict(payload.get("latency"))
     cost = _as_dict(payload.get("cost_evidence"))
     gate = _as_dict(payload.get("change_gate_result"))
+    pilot = _as_dict(payload.get("pilot_evidence"))
     checks = _as_list(gate.get("checks"))
     limitations = _as_list(payload.get("limitations"))
     unsupported = _as_list(payload.get("unsupported_claims"))
@@ -197,21 +198,32 @@ def _render_markdown(payload: Mapping[str, Any]) -> str:
         f"# Migration Decision `{experiment_id}`",
         "",
         f"**Final decision:** `{decision}`",
-        "",
-        "This artifact reconstructs one baseline → candidate Change Gate decision from paired",
-        "workload items, imported executions, and attempt-level cost evidence.",
-        "",
-        "## Identity",
-        "",
-        f"- Generated at (UTC): `{payload.get('generated_at_utc')}`",
-        f"- Classification: `{payload.get('classification')}`",
-        f"- Workload: `{workload.get('path')}`",
-        f"- Workload SHA-256: `{workload.get('sha256')}`",
-        f"- Workload items: `{workload.get('item_count')}`",
-        "",
-        "## Runtime",
-        "",
     ]
+    if pilot:
+        lines.extend(
+            [
+                f"**Study decision:** `{pilot.get('study_decision')}`",
+                f"**Semantic enforcement mode:** `{pilot.get('semantic_enforcement_mode')}`",
+            ]
+        )
+    lines.extend(
+        [
+            "",
+            "This artifact reconstructs one baseline → candidate Change Gate decision from paired",
+            "workload items, imported executions, and attempt-level cost evidence.",
+            "",
+            "## Identity",
+            "",
+            f"- Generated at (UTC): `{payload.get('generated_at_utc')}`",
+            f"- Classification: `{payload.get('classification')}`",
+            f"- Workload: `{workload.get('path')}`",
+            f"- Workload SHA-256: `{workload.get('sha256')}`",
+            f"- Workload items: `{workload.get('item_count')}`",
+            "",
+            "## Runtime",
+            "",
+        ]
+    )
     for key, value in runtime.items():
         lines.append(f"- {key}: `{_format_runtime_value(value)}`")
     pre_registration = _as_dict(payload.get("pre_registration"))
@@ -228,6 +240,53 @@ def _render_markdown(payload: Mapping[str, Any]) -> str:
                 f"- Reason: {pre_registration.get('reason')}",
             ]
         )
+    if pilot:
+        acquisition = _as_dict(pilot.get("acquisition"))
+        baseline_acquisition = _as_dict(acquisition.get("baseline"))
+        candidate_acquisition = _as_dict(acquisition.get("candidate"))
+        money_policy = _as_dict(pilot.get("exact_money_policy"))
+        money_summary = _as_dict(pilot.get("exact_money_summary"))
+        baseline_money = _as_dict(money_summary.get("baseline"))
+        candidate_money = _as_dict(money_summary.get("candidate"))
+        semantic_validation = _as_dict(pilot.get("semantic_validation"))
+        violations = _as_sequence(semantic_validation.get("violations"))
+        lines.extend(
+            [
+                "",
+                "## Pilot evidence contract",
+                "",
+                f"- Contract version: `{pilot.get('contract_version')}`",
+                f"- Protocol: `{pilot.get('protocol_id')}`",
+                f"- Study decision: `{pilot.get('study_decision')}`",
+                f"- Semantic enforcement mode: `{pilot.get('semantic_enforcement_mode')}`",
+                f"- Full-semantics evidence valid: `{semantic_validation.get('valid_for_full_semantics')}`",
+                "- Baseline acquisition: "
+                f"measurement=`{baseline_acquisition.get('measurement')}`, "
+                f"collection=`{baseline_acquisition.get('collection')}`, "
+                f"assignment=`{baseline_acquisition.get('assignment')}`",
+                "- Candidate acquisition: "
+                f"measurement=`{candidate_acquisition.get('measurement')}`, "
+                f"collection=`{candidate_acquisition.get('collection')}`, "
+                f"assignment=`{candidate_acquisition.get('assignment')}`",
+                "- Exact money policy: "
+                f"currency=`{money_policy.get('currency')}`, "
+                f"representation=`{money_policy.get('representation')}`, "
+                f"rate_semantics=`{money_policy.get('rate_semantics')}`, "
+                f"rounding=`{money_policy.get('rounding')}`, "
+                f"aggregation=`{money_policy.get('aggregation')}`, "
+                f"equality=`{money_policy.get('equality')}`",
+                "- Baseline exact money: "
+                f"complete=`{baseline_money.get('exact_cost_complete')}`, "
+                f"total=`{baseline_money.get('exact_total_decimal')}`",
+                "- Candidate exact money: "
+                f"complete=`{candidate_money.get('exact_cost_complete')}`, "
+                f"total=`{candidate_money.get('exact_total_decimal')}`",
+            ]
+        )
+        if violations:
+            lines.append("- Semantic violations:")
+            for violation in violations:
+                lines.append(f"  - {violation}")
     baseline_def = payload.get("baseline_definition")
     candidate_def = payload.get("candidate_definition")
     lines.extend(
@@ -322,6 +381,10 @@ def _as_dict(value: object) -> dict[str, Any]:
 
 def _as_list(value: object) -> list[Any]:
     return list(value) if isinstance(value, list) else []
+
+
+def _as_sequence(value: object) -> list[Any]:
+    return list(value) if isinstance(value, (list, tuple)) else []
 
 
 def _format_runtime_value(value: object) -> str:

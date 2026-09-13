@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -53,8 +52,14 @@ from inference_engine.domain.models.economics import (
     ExactRequestCostEvidence,
     canonical_decimal_text,
 )
-from inference_engine.domain.models.execution import AttemptOutcome, CostEvidenceKind, ProviderAttempt
-from inference_engine.infrastructure.importers.litellm_exact import extract_litellm_exact_cost_evidence
+from inference_engine.domain.models.execution import (
+    AttemptOutcome,
+    CostEvidenceKind,
+    ProviderAttempt,
+)
+from inference_engine.infrastructure.importers.litellm_exact import (
+    extract_litellm_exact_cost_evidence,
+)
 from inference_engine.infrastructure.telemetry.request_log import RequestTrace
 
 
@@ -211,7 +216,9 @@ def _trace(request_id: str = "request-1", amount: float = 0.000000001) -> Reques
     )
 
 
-def _exact_request(request_id: str = "request-1", amount: str = "0.000000001") -> ExactRequestCostEvidence:
+def _exact_request(
+    request_id: str = "request-1", amount: str = "0.000000001"
+) -> ExactRequestCostEvidence:
     attempt = ExactAttemptCost(
         attempt_index=1,
         currency="USD",
@@ -417,7 +424,9 @@ def test_exact_evidence_is_converted_only_to_derived_statistical_float() -> None
     assert _exact_request(amount="0.00000000123").total_decimal == "0.00000000123"
 
 
-def test_manifest_is_deterministic_distinguishes_private_refs_and_detects_tamper(tmp_path: Path) -> None:
+def test_manifest_is_deterministic_distinguishes_private_refs_and_detects_tamper(
+    tmp_path: Path,
+) -> None:
     first = tmp_path / "b.json"
     second = tmp_path / "a.json"
     first.write_text("b\n", encoding="utf-8")
