@@ -2,7 +2,11 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from ...domain.models.economics import ExactAttemptCost, ExactRequestCostEvidence, canonical_decimal_text
+from ...domain.models.economics import (
+    ExactAttemptCost,
+    ExactRequestCostEvidence,
+    canonical_decimal_text,
+)
 from ...domain.models.execution import CostEvidenceKind
 from .litellm import LITELLM_STANDARD_LOGGING_SOURCE, import_litellm_standard_logging_chain
 
