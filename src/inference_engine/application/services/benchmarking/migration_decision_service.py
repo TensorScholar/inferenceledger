@@ -110,7 +110,8 @@ def decide_stored_change(request: MigrationDecisionRequest) -> MigrationDecision
     candidate_report = ledger.get_report(candidate_run_id)
     baseline_traces = ledger.get_traces(baseline_run_id)
     candidate_traces = ledger.get_traces(candidate_run_id)
-    statistics = experiment.get("statistics") if isinstance(experiment.get("statistics"), dict) else {}
+    raw_statistics = experiment.get("statistics")
+    statistics: dict[str, Any] = dict(raw_statistics) if isinstance(raw_statistics, dict) else {}
     evidence = compare_paired_runs(
         baseline_run_id=baseline_run_id,
         candidate_run_id=candidate_run_id,
@@ -164,7 +165,8 @@ def decide_stored_change(request: MigrationDecisionRequest) -> MigrationDecision
     write_change_gate_result(gate, output_dir / "change-gate.json")
 
     runtime = _load_runtime(request.runtime_json_path)
-    workload = experiment.get("workload") if isinstance(experiment.get("workload"), dict) else {}
+    raw_workload = experiment.get("workload")
+    workload: dict[str, Any] = dict(raw_workload) if isinstance(raw_workload, dict) else {}
     workload_sha256 = str(workload.get("sha256") or "")
     intervals = []
     for run_id in (baseline_run_id, candidate_run_id):
