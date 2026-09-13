@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from enum import StrEnum
-from typing import Iterable
 
 
 class StudyDecision(StrEnum):
@@ -92,7 +92,11 @@ def summarize_workflow_outcomes(
         record
         for record in selected
         if record.reference_outcome
-        in {ReferenceOutcome.SUPPORTED, ReferenceOutcome.UNSUPPORTED_HARM, ReferenceOutcome.INSUFFICIENT_EVIDENCE}
+        in {
+            ReferenceOutcome.SUPPORTED,
+            ReferenceOutcome.UNSUPPORTED_HARM,
+            ReferenceOutcome.INSUFFICIENT_EVIDENCE,
+        }
     ]
     harmful = sum(
         record.decision == StudyDecision.APPROVE
