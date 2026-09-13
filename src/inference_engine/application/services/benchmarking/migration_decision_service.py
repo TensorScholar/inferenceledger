@@ -33,6 +33,14 @@ from ....benchmarking.paired_comparison import (
     write_paired_run_evidence,
     write_pairing_audit,
 )
+from ....benchmarking.pilot_contract import SemanticEnforcementMode
+from ....benchmarking.pilot_decision import (
+    augment_decision_payload,
+    load_pilot_decision_evidence,
+    prepare_pilot_bundle_identity,
+    write_and_verify_pilot_manifest,
+    write_pilot_evidence_snapshot,
+)
 from ....benchmarking.reconciliation import reconcile_run_costs
 from ....benchmarking.segmentation import summarize_segments
 from ....benchmarking.sqlite_ledger import SQLiteBenchmarkLedger
@@ -48,6 +56,7 @@ class MigrationDecisionRequest:
     sqlite_ledger_path: Path
     output_dir: Path
     runtime_json_path: Path | None = None
+    semantic_mode: SemanticEnforcementMode = SemanticEnforcementMode.FULL_INFERENCELEDGER
 
 
 @dataclass(frozen=True)
@@ -57,6 +66,7 @@ class MigrationDecisionResult:
     exit_code: int
     message: str
     decision: str | None = None
+    study_decision: str | None = None
     matched_pairs: int | None = None
     coverage: float | None = None
 
@@ -110,6 +120,32 @@ def decide_stored_change(request: MigrationDecisionRequest) -> MigrationDecision
     candidate_report = ledger.get_report(candidate_run_id)
     baseline_traces = ledger.get_traces(baseline_run_id)
     candidate_traces = ledger.get_traces(candidate_run_id)
+
+    try:
+        pilot = load_pilot_decision_evidence(
+            experiment=experiment,
+            sqlite_ledger_path=request.sqlite_ledger_path,
+            baseline_run_id=baseline_run_id,
+            candidate_run_id=candidate_run_id,
+            baseline_traces=baseline_traces,
+            candidate_traces=candidate_traces,
+            mode=request.semantic_mode,
+        )
+    except ValueError as exc:
+        return MigrationDecisionResult(
+            exit_code=2,
+            message=f"pilot_evidence_error={exc}",
+            matched_pairs=pairing_audit.matched_pair_count,
+            coverage=pairing_audit.coverage,
+        )
+
+    analysis_baseline_traces = (
+        list(pilot.baseline_statistical_traces) if pilot is not None else baseline_traces
+    )
+    analysis_candidate_traces = (
+        list(pilot.candidate_statistical_traces) if pilot is not None else candidate_traces
+    )
+
     raw_statistics = experiment.get("statistics")
     statistics: dict[str, Any] = dict(raw_statistics) if isinstance(raw_statistics, dict) else {}
     evidence = compare_paired_runs(
@@ -119,8 +155,8 @@ def decide_stored_change(request: MigrationDecisionRequest) -> MigrationDecision
         candidate_report=candidate_report,
         baseline_contexts=baseline_contexts,
         candidate_contexts=candidate_contexts,
-        baseline_traces=baseline_traces,
-        candidate_traces=candidate_traces,
+        baseline_traces=analysis_baseline_traces,
+        candidate_traces=analysis_candidate_traces,
         bootstrap_config=PairedBootstrapConfig(
             confidence_level=float(statistics.get("confidence_level", policy.confidence_level)),
             bootstrap_iterations=int(
@@ -136,12 +172,12 @@ def decide_stored_change(request: MigrationDecisionRequest) -> MigrationDecision
     candidate_routes = ledger.get_routes(candidate_run_id)
     baseline_segments = summarize_segments(
         request_contexts=baseline_contexts,
-        traces=baseline_traces,
+        traces=analysis_baseline_traces,
         routes=baseline_routes,
     )
     candidate_segments = summarize_segments(
         request_contexts=candidate_contexts,
-        traces=candidate_traces,
+        traces=analysis_candidate_traces,
         routes=candidate_routes,
     )
     (output_dir / "baseline-segments.json").write_text(
@@ -233,15 +269,15 @@ def decide_stored_change(request: MigrationDecisionRequest) -> MigrationDecision
         candidate_report=candidate_report,
         baseline_segments=baseline_segments,
         candidate_segments=candidate_segments,
-        baseline_traces=baseline_traces,
-        candidate_traces=candidate_traces,
+        baseline_traces=analysis_baseline_traces,
+        candidate_traces=analysis_candidate_traces,
         baseline_reconciliation=reconcile_run_costs(
             routes=baseline_routes,
-            executions=baseline_traces,
+            executions=analysis_baseline_traces,
         ),
         candidate_reconciliation=reconcile_run_costs(
             routes=candidate_routes,
-            executions=candidate_traces,
+            executions=analysis_candidate_traces,
         ),
         runtime=runtime,
         experiment_provenance=snapshot_as_dict(snapshot),
@@ -252,25 +288,61 @@ def decide_stored_change(request: MigrationDecisionRequest) -> MigrationDecision
         baseline_traces=baseline_traces,
         candidate_traces=candidate_traces,
     )
+
+    study_decision: str | None = None
+    if pilot is not None:
+        prepare_pilot_bundle_identity(
+            contract=pilot.contract,
+            experiment_path=experiment_path,
+            output_dir=output_dir,
+        )
+        study_decision = augment_decision_payload(
+            payload,
+            pilot=pilot,
+            gate_decision=gate.decision.value,
+        )
+        write_pilot_evidence_snapshot(pilot=pilot, output_dir=output_dir)
+
     write_decision_json(payload, output_dir / "decision.json")
     write_decision_markdown(payload, output_dir / "decision.md")
 
-    message = " ".join(
-        [
-            f"decision={gate.decision.value}",
-            f"matched_pairs={pairing_audit.matched_pair_count}",
-            f"coverage={pairing_audit.coverage}",
-            f"pass={gate.pass_count}",
-            f"fail={gate.fail_count}",
-            f"review={gate.review_count}",
-            f"inconclusive={gate.inconclusive_count}",
-            f"output_dir={output_dir}",
-        ]
-    )
+    if pilot is not None:
+        try:
+            write_and_verify_pilot_manifest(
+                pilot=pilot,
+                experiment_path=experiment_path,
+                output_dir=output_dir,
+                baseline_run_id=baseline_run_id,
+                candidate_run_id=candidate_run_id,
+            )
+        except ValueError as exc:
+            return MigrationDecisionResult(
+                exit_code=2,
+                message=f"pilot_manifest_error={exc}",
+                decision=gate.decision.value,
+                study_decision="ABSTAIN",
+                matched_pairs=pairing_audit.matched_pair_count,
+                coverage=pairing_audit.coverage,
+            )
+
+    message_parts = [
+        f"decision={gate.decision.value}",
+        f"matched_pairs={pairing_audit.matched_pair_count}",
+        f"coverage={pairing_audit.coverage}",
+        f"pass={gate.pass_count}",
+        f"fail={gate.fail_count}",
+        f"review={gate.review_count}",
+        f"inconclusive={gate.inconclusive_count}",
+        f"output_dir={output_dir}",
+    ]
+    if study_decision is not None:
+        message_parts.insert(1, f"study_decision={study_decision}")
+        message_parts.insert(2, f"semantic_mode={request.semantic_mode.value}")
     return MigrationDecisionResult(
         exit_code=0,
-        message=message,
+        message=" ".join(message_parts),
         decision=gate.decision.value,
+        study_decision=study_decision,
         matched_pairs=pairing_audit.matched_pair_count,
         coverage=pairing_audit.coverage,
     )
@@ -305,6 +377,7 @@ def _replace_cost_classification_rule(
         f"Observed attempt cost-evidence kinds: {kind_text}; observed cost sources: {source_text}. "
         "REPORTED_BY_EXECUTION_STACK means the named execution stack reported the amount; "
         "CALCULATED_FROM_USAGE means reconstruction from observed usage plus identified pricing "
-        "provenance; UNKNOWN remains unresolved. No attempt-cost kind is automatically provider-"
-        "ledger or final-invoice truth."
+        "provenance; UNKNOWN remains unresolved. Pilot economic claims use the separate exact "
+        "decimal-string evidence surface when a pilot contract is active. No attempt-cost kind is "
+        "automatically provider-ledger or final-invoice truth."
     )
