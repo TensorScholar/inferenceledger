@@ -30,6 +30,9 @@ def _trace(
     cost_kind: CostEvidenceKind = CostEvidenceKind.CALCULATED_FROM_USAGE,
     cost_source: str | None = None,
 ) -> RequestTrace:
+    is_calculated = cost_kind == CostEvidenceKind.CALCULATED_FROM_USAGE
+    is_reported = cost_kind == CostEvidenceKind.REPORTED_BY_EXECUTION_STACK
+    pricing_date = "2026-09-13"
     attempt = ProviderAttempt(
         attempt_index=1,
         provider=provider,
@@ -39,13 +42,15 @@ def _trace(
         prompt_tokens=10,
         completion_tokens=5,
         total_tokens=15,
-        calculated_cost_usd=0.01 if cost_kind == CostEvidenceKind.CALCULATED_FROM_USAGE else None,
-        reported_cost_usd=0.01 if cost_kind == CostEvidenceKind.REPORTED_BY_EXECUTION_STACK else None,
+        calculated_cost_usd=0.01 if is_calculated else None,
+        reported_cost_usd=0.01 if is_reported else None,
         cost_evidence=cost_kind,
-        pricing_provider=provider if cost_kind == CostEvidenceKind.CALCULATED_FROM_USAGE else None,
-        pricing_table_version="test-pricing" if cost_kind == CostEvidenceKind.CALCULATED_FROM_USAGE else None,
-        cost_source=cost_source,
-        cost_source_record_id="source-1" if cost_source else None,
+        pricing_table_version="test-pricing" if is_calculated else None,
+        pricing_record_id=f"{provider}:{model}:{pricing_date}" if is_calculated else None,
+        pricing_observed_at=pricing_date if is_calculated else None,
+        pricing_source_url="https://example.test/pricing" if is_calculated else None,
+        cost_source=cost_source if is_reported else None,
+        cost_source_record_id="source-1" if is_reported else None,
     )
     return RequestTrace(
         request_id=request_id,
@@ -57,9 +62,7 @@ def _trace(
         total_tokens=15,
         estimated_cost_usd=0.01,
         pricing_table_version=(
-            "test-pricing"
-            if cost_kind == CostEvidenceKind.CALCULATED_FROM_USAGE
-            else "external_reported:test"
+            "test-pricing" if is_calculated else "external_reported:test"
         ),
         cache_hit=False,
         error_type=None,
