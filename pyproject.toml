@@ -1,7 +1,7 @@
 [project]
-name = "cost-optimized-inference"
+name = "inferenceledger"
 version = "0.1.0"
-description = "Honest SLO-aware LLM inference gateway and benchmark lab"
+description = "Bounded inference-change assurance with reproducible evidence and decision provenance"
 readme = "README.md"
 requires-python = ">=3.11,<3.13"
 authors = [{ name = "Mohammad Atashi" }]
@@ -14,7 +14,12 @@ dependencies = [
   "numpy>=1.26,<2",
 ]
 
+[project.urls]
+Repository = "https://github.com/TensorScholar/inferenceledger"
+Issues = "https://github.com/TensorScholar/inferenceledger/issues"
+
 [project.scripts]
+inferenceledger-smoke = "inference_engine.cli:main"
 inference-smoke = "inference_engine.cli:main"
 
 [project.optional-dependencies]
@@ -39,30 +44,3 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
-
-[tool.ruff]
-target-version = "py311"
-line-length = 100
-src = ["src", "tests"]
-
-[tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "ANN"]
-ignore = ["ANN101", "ANN102"]
-
-[tool.mypy]
-python_version = "3.11"
-warn_return_any = true
-warn_unused_configs = true
-disallow_untyped_defs = true
-disallow_incomplete_defs = true
-check_untyped_defs = true
-no_implicit_optional = true
-warn_redundant_casts = true
-warn_unused_ignores = true
-warn_no_return = true
-strict_equality = true
-mypy_path = "src"
-
-[[tool.mypy.overrides]]
-module = ["structlog.*", "openai.*", "text_generation.*", "vllm.*"]
-ignore_missing_imports = true

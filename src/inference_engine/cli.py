@@ -14,7 +14,7 @@ from .infrastructure.telemetry.request_log import JsonlRequestLog, RequestTrace
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(prog="inference-smoke")
+    parser = argparse.ArgumentParser(description="Run one OpenAI-compatible inference smoke request")
     parser.add_argument("--provider", choices=["openai"], default="openai")
     parser.add_argument("--execution-provider", default=None)
     parser.add_argument("--pricing-provider", default=None)

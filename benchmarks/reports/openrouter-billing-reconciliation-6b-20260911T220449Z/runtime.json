@@ -17,7 +17,7 @@
       "spec_commit_committed_at_utc": "2026-09-11T22:19:57+00:00",
       "spec_commit_sha": "6a8522a8921bfd3b1d86ba6fa953e508a8660139",
       "spec_committed_and_clean": true,
-      "spec_path": "/Users/mohammadatashi/Documents/Projects/inferenceledger/inferenceledger/benchmarks/experiments/openrouter-billing-reconciliation-6b-20260911T220449Z/experiment.json",
+      "spec_path": "benchmarks/experiments/openrouter-billing-reconciliation-6b-20260911T220449Z/experiment.json",
       "spec_relative_path": "benchmarks/experiments/openrouter-billing-reconciliation-6b-20260911T220449Z/experiment.json",
       "spec_sha256": "50248d33884b0e77fc5ff0eab2e05b9fa30deaa871f4aad16ff0bc4db1f56f39"
     },

@@ -1,2 +1,1 @@
-"""Domain primitives for the inference gateway."""
-
+"""Domain primitives for inference execution and assurance evidence."""

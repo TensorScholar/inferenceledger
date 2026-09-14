@@ -12,6 +12,6 @@ class InferenceService:
 
     async def infer(self, dto: InferenceInputDTO) -> InferenceOutputDTO:
         raise NotImplementedError(
-            "Real provider inference is not implemented yet. See docs/02_IMPLEMENTATION_ROADMAP.md Phase 2."
+            "This legacy application service has no provider implementation; use the reference provider path or benchmark application services."
         )
 

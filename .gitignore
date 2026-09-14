@@ -23,3 +23,6 @@ reports/benchmarks/latest-*.jsonl
 *.sqlite
 *.sqlite3
 *.duckdb
+
+# Reconstruction review package; never publish.
+.review/

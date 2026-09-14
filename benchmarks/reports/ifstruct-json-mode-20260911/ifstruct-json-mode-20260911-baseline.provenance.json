@@ -13,7 +13,7 @@
     "spec_commit_committed_at_utc": "2026-09-11T01:21:41+00:00",
     "spec_commit_sha": "d14a2e19443c72f58f9d21dcbf7e2694d85f12dd",
     "spec_committed_and_clean": true,
-    "spec_path": "/Users/mohammadatashi/Documents/Projects/inferenceledger/inferenceledger/benchmarks/experiments/ifstruct-json-mode-20260911/experiment.json",
+    "spec_path": "benchmarks/experiments/ifstruct-json-mode-20260911/experiment.json",
     "spec_relative_path": "benchmarks/experiments/ifstruct-json-mode-20260911/experiment.json",
     "spec_sha256": "f837e378b3ca5861785f1eccc58dccdd5fd2175a9845c433d43a86fbe330e749"
   },

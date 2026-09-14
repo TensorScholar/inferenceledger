@@ -1,133 +1,175 @@
 # InferenceLedger
 
-InferenceLedger is an engineering project for **vendor-neutral inference migration assurance**.
+**Auditable decisions for model, provider, and execution-policy changes.**
 
-Its target question is not "which model is cheapest?" and it is not intended to become another
-generic LLM gateway.
+InferenceLedger is a bounded inference-change assurance system that determines whether a specific
+model, provider, or execution-policy change is supported against predeclared quality, reliability,
+latency, and economic requirements for a defined workload and accounting basis, while preserving
+reproducible evidence, uncertainty, and decision provenance.
 
-Instead:
+It is not a gateway, leaderboard, generic evaluation platform, or FinOps product. Routing and
+execution exist here to collect evidence.
 
-> Before an AI platform team changes a model, provider, routing policy, fallback chain, pricing
-> assumption, or execution mode, can it produce reproducible evidence that the change is
-> economically and operationally acceptable for its workload?
+## Architecture
 
-## Strategic status
+```mermaid
+flowchart TD
+    A[Proposed change] --> B[Frozen workload + requirements]
+    B --> C[Baseline execution / import]
+    B --> D[Candidate execution / import]
+    C --> E[Attempt-chain evidence]
+    D --> E
+    E --> F[Quality / reliability / latency / economics]
+    F --> G[Pairing + segment analysis]
+    G --> H[Evidence-semantic validation]
+    H --> I{Non-compensatory gate}
+    I -->|supported within boundary| J[APPROVE]
+    I -->|constraint violated| K[REJECT]
+    I -->|insufficient or incomparable| L[ABSTAIN]
+    J --> M[Reproducible decision record]
+    K --> M
+    L --> M
+```
 
-The previous product thesis was an SLO-aware LLM gateway and benchmark lab. Current market review
-found that routing, retries/fallbacks, spend controls, observability, canary rollout, experiments,
-and generic regression gates are already well served by gateways, cloud routers, and evaluation
-platforms.
+The evidence core is intentionally sharper than the execution edge. Module mapping:
+[`docs/architecture.md`](docs/architecture.md).
 
-The repository is therefore being consolidated around a narrower wedge:
+## Why averages are not a decision
 
-**controlled migration evidence + execution-attempt economics + pricing provenance + workload SLO
-constraints + post-change revalidation.**
+| Principle | Consequence |
+| --- | --- |
+| Attempts are the economic unit | Request success does not erase failed or billable retries and fallbacks. |
+| Unknown cost is not zero | A missing amount is incomplete evidence, not a free request. |
+| Provenance ≠ comparability | Two reproducible fields may still be semantically incompatible. |
+| Relative ≠ acceptable | Improvement can still fail an absolute floor or a critical segment. |
+| History is immutable | Later interpretation does not rewrite a frozen decision. |
+| Abstention is a result | `ABSTAIN` is valid; abstaining on everything has no decision utility. |
 
-This direction is **not yet customer validated** and should not be described as commercially proven.
+## Decision semantics
 
-See:
+| Public decision | Gate state | Meaning |
+| --- | --- | --- |
+| `APPROVE` | `SHIP` | The proposed change is supported against the declared requirements **within the evidence boundary**. |
+| `REJECT` | `NO_GO` | Declared requirements are violated by admissible evidence. |
+| `ABSTAIN` | `REVIEW` or `INCONCLUSIVE` | The available evidence does not justify approval or rejection. |
 
-- [Strategy Brief](./docs/00_STRATEGY_BRIEF.md)
-- [Market and Product Decision](./docs/05_MARKET_AND_PRODUCT_DECISION_2026-09.md)
-- [Canonical Project Map](./docs/06_CANONICAL_PROJECT_MAP.md)
+`ABSTAIN` is not an error. It is the correct output when evidence is missing, ambiguous, or
+incomparable. A gate that abstains on every change has no operational utility; conservative
+abstention has to remain rare enough to be useful.
 
-## What should remain from the existing system
+`APPROVE` is not a production-readiness certificate. It is only approval under the stated
+workload, requirements, evidence semantics, and accounting basis.
 
-The current OpenAI-compatible execution path, routing code, benchmark harness, deterministic evals,
-SQLite/JSON evidence, and pricing code are useful only where they support the new evidence model.
+The Change Gate still emits historical vocabulary (`SHIP`, `NO_GO`, `REVIEW`, `INCONCLUSIVE`).
+The mapping above is the public contract; committed artifacts keep their original labels.
 
-The gateway can remain as a **reference executor** for controlled replay and smoke tests. It is no
-longer the product boundary.
+## Evidence already in the repository
 
-## Required evidence boundary
+Negative and inconclusive outcomes are retained. They are not rewritten into a success story.
 
-A defensible migration artifact must be able to distinguish:
+| Experiment | What was observed | Recorded outcome |
+| --- | --- | --- |
+| [IFStruct JSON-mode change](benchmarks/reports/ifstruct-json-mode-20260911/decision.md) | 100/100 paired local successes, 0 retries, structure `0/100 → 0/100`, p50 `14226 → 9912 ms`. Local execution-stack cost is `0`; that is not provider-invoice evidence. | `INCONCLUSIVE` — required cost checks had no variation. |
+| [Synthetic JSON-mode change](benchmarks/reports/local-json-mode-20260911/decision.md) | 32 pairs. Exact-field quality `0/32 → 8/32`; candidate mean successful latency `+137.40625 ms`. Declared pre-registration was not independently Git-proven. | `INCONCLUSIVE` — required checks remained review/inconclusive. |
+| [OpenRouter billing reconciliation](benchmarks/reports/openrouter-billing-reconciliation-6b-20260911T220449Z/decision.md) | 50/50 paid gateway successes, 0 retries. Four frozen monetary rules matched; the frozen token-field rule did not. Dedicated-key usage delta `$0.00070845`. | `VALIDATED_MISMATCH` — not direct OpenAI ledger or invoice validation. |
 
-- observed execution;
-- controlled replay;
-- shadow execution;
-- estimated counterfactual;
-- provider-reported charge;
-- calculated cost from observed usage and an identified price record;
-- estimated cost;
-- unknown or partial billing evidence.
+Claim boundaries and the artifact map: [`docs/evidence.md`](docs/evidence.md). Publication-only
+path sanitization is disclosed in
+[`benchmarks/PUBLICATION_REDACTIONS.json`](benchmarks/PUBLICATION_REDACTIONS.json). No experiment
+metric, threshold, decision, timing, usage, or cost field was changed by that sanitization.
 
-Unknown cost must never be silently converted to zero.
+## Walkthrough: IFStruct JSON-mode change
 
-The target execution model is request/execution -> individual provider attempts -> outcome, so
-retry and fallback economics can be reconstructed rather than represented only by counters.
+This is the canonical inspection path. It is useful because it is **not** a clean win: latency
+improved, request success was complete, and the gate still abstained.
 
-## Current implementation baseline
+No provider credentials are required. Open these files in order:
 
-The repository currently has:
+| Stage | Artifact |
+| --- | --- |
+| Frozen experiment | [`experiment.json`](benchmarks/experiments/ifstruct-json-mode-20260911/experiment.json) |
+| Workload identity | [`ifstruct-v1.0-json-wrapper-n100.jsonl`](benchmarks/workloads/ifstruct-v1.0-json-wrapper-n100.jsonl) |
+| Baseline / candidate | prompt-only vs `response_format=json_object`, defined in the experiment file |
+| Attempt evidence | [`…-baseline.jsonl`](benchmarks/reports/ifstruct-json-mode-20260911/ifstruct-json-mode-20260911-baseline.jsonl), [`…-candidate.jsonl`](benchmarks/reports/ifstruct-json-mode-20260911/ifstruct-json-mode-20260911-candidate.jsonl) |
+| Quality / reliability / latency / economics | [`decision.md`](benchmarks/reports/ifstruct-json-mode-20260911/decision.md) |
+| Pairing | [`pairing-audit.json`](benchmarks/reports/ifstruct-json-mode-20260911/pairing-audit.json) — 100/100 pairs |
+| Statistics + gate | [`paired-evidence.json`](benchmarks/reports/ifstruct-json-mode-20260911/paired-evidence.json), [`change-gate.json`](benchmarks/reports/ifstruct-json-mode-20260911/change-gate.json) |
+| Decision | [`decision.json`](benchmarks/reports/ifstruct-json-mode-20260911/decision.json) → `INCONCLUSIVE` |
 
-- an OpenAI-compatible provider adapter with bounded retry and normalized provider errors;
-- a FastAPI `/v1/inference` reference path;
-- deterministic `single_model`, `rule_based`, and policy routing used by the benchmark harness;
-- JSONL request/route logs and a SQLite benchmark ledger;
-- deterministic workload-declared quality checks;
-- JSON/Markdown benchmark exports;
-- pricing-based cost calculation from provider usage metadata;
-- `ruff`, `mypy`, and `pytest` CI.
+`change-gate.json` records `pass_count=6`, `fail_count=0`, `inconclusive_count=2`. The two required
+cost checks are inconclusive because paired execution-stack cost had no variation. Favorable
+latency does not offset that: the gate is an intersection.
 
-These are engineering assets, not proof that the migration-assurance product is complete.
+## Quickstart
 
-## Current P0 correctness gaps
-
-The present ledger is still request-centric:
-
-- retry/fallback attempts are not durable first-class records;
-- failed request traces currently encode zero usage/cost;
-- aggregate benchmark cost is calculated from successful traces only;
-- pricing is model-keyed rather than provider/SKU/effective-period/provenance aware;
-- cross-provider benchmark comparison is currently rejected;
-- workload tags are not yet used for segment-level regression analysis.
-
-Until these are corrected, the repository must not claim complete failure economics or billing-grade
-migration savings.
-
-## Historical engineering evidence
-
-The committed July 2026 smoke artifacts are retained as narrow historical evidence for the old
-reference benchmark path. They used five deterministic JSON-contract tasks and one
-OpenAI-compatible endpoint.
-
-The baseline-vs-policy artifact observed 5/5 successful requests in each run, 100% deterministic
-validator pass rate, and lower **calculated cost from provider-reported usage plus the repository
-pricing table** for the candidate run. There were zero recorded provider retries in those runs.
-
-That artifact does **not** validate:
-
-- broad semantic quality;
-- production behavior;
-- cross-provider migration;
-- retry/fallback economics;
-- the new commercial product thesis.
-
-## Development baseline
+Supported Python: `3.11` and `3.12`. Canonical validation:
 
 ```bash
-python3 -m venv .venv
+python3.12 -m venv .venv
 .venv/bin/python -m pip install -e ".[dev,providers]"
 make check
 ```
 
-Live reference-provider calls additionally require locally configured provider credentials. Secrets
-must not be committed.
+Inspect the committed IFStruct bundle without any provider call:
 
-## Near-term engineering order
+```bash
+.venv/bin/python scripts/audit_decision_completeness.py \
+  --decision-json benchmarks/reports/ifstruct-json-mode-20260911/decision.json
+```
 
-1. Introduce first-class attempt-chain evidence and explicit unknown/partial cost semantics.
-2. Make pricing records provider-aware, effective-dated, and provenance-bearing.
-3. Consolidate benchmark orchestration behind one application path.
-4. Support cross-provider and segment-aware migration comparison.
-5. Define minimal economic/SLO release criteria.
-6. Execute one frozen real migration pilot.
-7. Integrate with one existing execution stack rather than adding more gateway features.
+Expected:
 
-Broad provider support, dashboard work, Kubernetes, and generic evaluation expansion are deferred.
+```text
+contract=decision-evidence-completeness-v1 satisfied=true present=14 explicitly_unavailable=0 missing=0 missing_checks=-
+```
 
-## Evidence policy
+That result means required evidence surfaces are represented. It does **not** mean the evidence is
+favorable: the same record remains `INCONCLUSIVE`. Completeness is not sufficiency.
 
-Never fabricate or imply production/customer validation. Use explicit evidence classes and scope
-claims to what was actually executed and preserved.
+`make check` never performs live provider execution. The installed `inferenceledger-smoke` and
+compatibility `inference-smoke` aliases are reference-executor utilities, not the decision
+interface. Provider credentials are needed only for optional live runs; do not commit secrets.
+
+Details: [`docs/development.md`](docs/development.md).
+
+## Limitations
+
+```text
+ENGINEERING VERIFIED
+```
+
+Committed mechanisms and retained experiments: attempt-chain accounting, explicit pricing
+provenance, acquisition semantics, pairing, segmentation, exact/paired statistics, absolute
+quality floors, non-compensatory gates, unknown/incomplete evidence handling, immutable historical
+decisions, and reconciliation semantics.
+
+```text
+EXTERNAL / CUSTOMER / EMPIRICAL VALIDATION NOT YET ESTABLISHED
+```
+
+The repository does not yet demonstrate external decision-owner value, superiority to a strong
+conventional workflow, generalized provider billing truth, customer or commercial validation, or
+broad production impact.
+
+Scope boundaries that are already visible in the committed artifacts:
+
+- workloads are synthetic, published-reference, or controlled validation traffic—not customer production;
+- the OpenRouter experiment validates one gateway reconciliation surface, not a provider ledger or invoice;
+- the IFStruct run measures this repository's JSON-path structural checks, not broad semantic quality or an official leaderboard score;
+- gateway-era routing, batching, caching, and reference execution remain as supporting mechanisms.
+
+## Repository map
+
+```text
+src/          core implementation
+tests/        correctness and evidence-semantics tests
+benchmarks/   frozen workloads, experiment definitions, retained evidence
+scripts/      reproducible experiment / comparison / decision-audit utilities
+docs/         architecture, evidence model, development, historical protocols
+```
+
+## License
+
+MIT for repository code unless a nested artifact states otherwise. The redistributed IFStruct
+subset under `benchmarks/references/ifstruct-v1.0/` retains its Apache-2.0 license and upstream
+provenance.
