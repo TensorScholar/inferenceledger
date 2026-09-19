@@ -35,5 +35,6 @@ must not override the canonical product decision above:
 - [17 Pilot Evidence Contract](./17_PILOT_EVIDENCE_CONTRACT.md): Task-4 prospective exact-money, acquisition-semantics, retry/fallback visibility, manifest, evaluator, comparator-parity, study-output, and semantics-ablation contract on the authoritative path.
 - [18 Task-5 External Pilot Acquisition and Qualification Package](./18_TASK5_EXTERNAL_PILOT_ACQUISITION.md): canonical collaborator-facing acquisition, eligibility, qualification, privacy, evidence-parity, and pre-freeze decision boundary for Task 5.
 - [19 Task-5 Candidate Intake / Pre-Freeze Template](./19_TASK5_CANDIDATE_INTAKE_TEMPLATE.md): reusable fail-closed intake for collecting real external facts without fabricating a concrete pilot instance.
+- [20 CI Dependency Reproducibility](./20_CI_DEPENDENCY_REPRODUCIBILITY.md): separates package compatibility intent from the exact Python 3.12/macOS ARM64 CI dependency set and documents lock verification/regeneration.
 
 An unknown or potentially billable execution cost must never be silently represented as zero.
