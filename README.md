@@ -29,6 +29,8 @@ See:
 - [Comparative External Pilot Protocol](./docs/14_COMPARATIVE_EXTERNAL_PILOT_PROTOCOL.md)
 - [Authoritative Pilot Decision Path](./docs/16_AUTHORITATIVE_PILOT_DECISION_PATH.md)
 - [Pilot Evidence Contract](./docs/17_PILOT_EVIDENCE_CONTRACT.md)
+- [Task-5 External Pilot Acquisition and Qualification Package](./docs/18_TASK5_EXTERNAL_PILOT_ACQUISITION.md)
+- [Task-5 Candidate Intake / Pre-Freeze Template](./docs/19_TASK5_CANDIDATE_INTAKE_TEMPLATE.md)
 - [Progress Tracker](./docs/PROGRESS_TRACKER.md)
 
 ## Current engineering status
@@ -80,7 +82,7 @@ PR #44, **Gate Task 5 concrete pilot instance freeze**, is currently OPEN / DRAF
 
 A real pilot still requires independently supplied external facts: an accountable collaborator and decision owner, a genuine migration decision, approved workload and selection procedure, consent and retention rules, baseline/candidate definitions, predeclared requirements and critical segments, a calibrated evaluator with known-good/known-bad controls, a strong conventional comparator with materially equivalent evidence access, acquisition/assignment semantics, a retry/fallback evidence plan, and explicit paid-spend authorization if paid execution is required.
 
-No canonical **external pilot-acquisition package** is currently evidenced on main. The frozen protocol and PR #44 gate must not be silently relabeled as a separate acquisition package.
+The canonical Task-5 preparation surfaces are the [External Pilot Acquisition and Qualification Package](./docs/18_TASK5_EXTERNAL_PILOT_ACQUISITION.md) and the [Candidate Intake / Pre-Freeze Template](./docs/19_TASK5_CANDIDATE_INTAKE_TEMPLATE.md). They are preparation artifacts only: they do not supply external facts, freeze a pilot instance, authorize spend, execute a pilot, or establish customer/commercial validation. PR #44 remains an open draft preparation artifact pending reconciliation with these canonical surfaces.
 
 ## Evidence boundary
 
