@@ -91,7 +91,7 @@ This table describes repository truth, not a mandate to implement every issue be
 | #29 stale status docs | `IMPLEMENTED_PENDING_ACCEPTANCE_CHECK` in this reconciliation branch | root/status surfaces are being synchronized with Tasks 1–4 | merge/accept this focused docs PR |
 | #30 package/CLI identity | `STILL_OPEN` | `pyproject.toml` still exposes `cost-optimized-inference` / `inference-smoke` | compatibility-conscious identity decision and migration |
 | #31 orchestration consolidation | `PARTIALLY_IMPLEMENTED` | PR #42 established one pilot-authoritative path; legacy `run_benchmark.py`/`compare_reports` remain | generic/reference-path consolidation if separately justified |
-| #32 dependency reproducibility | `STILL_OPEN` | CI still installs `.[dev]`; no checked-in lock/constraints file | frozen CI/dev dependency resolution + update procedure |
+| #32 dependency reproducibility | `CLOSED / COMPLETED` | checked-in Python 3.12/macOS ARM64 constraints; pinned pip resolver; pre-install dependency-intent digest check; post-install exact-graph + `pip check`; documented regeneration procedure | no remaining accepted-scope gap; other platform-specific lock equivalence is outside this scoped CI contract |
 | #33 main protection/runner trust | `STILL_OPEN` | CI permissions are conservative, but live `main` is unprotected | branch/ruleset governance + explicit trust-boundary documentation |
 | #34 customer-workload evidence contract | `NOT_APPLICABLE` to open-issue triage | already CLOSED/completed by protocol work | concrete external instance belongs to Task 5, not issue #34 |
 | #35 gateway-era module audit | `STILL_OPEN` | routing/batching/caching breadth remains | reachability/ownership classification; no feature expansion |
