@@ -184,7 +184,6 @@ Rules:
 
 - issue #30 — distribution/CLI identity;
 - issue #31 — generic/reference orchestration consolidation;
-- issue #32 — dependency lock/constraints reproducibility;
 - issue #33 — main protection and runner trust boundary;
 - issue #35 — gateway-era reachability/ownership audit;
 - issue #36 — post-change revalidation/drift evidence;
@@ -224,7 +223,7 @@ CI success is engineering verification, not external validation.
 
 ## Reproducibility boundary
 
-The CI/dev environment still installs `pip install -e ".[dev]"` from broad compatibility ranges. No checked-in lock/constraints file is present. Issue #32 therefore remains open even when CI is green.
+Repository verification separates dependency intent from the tested resolution. `pyproject.toml` remains authoritative for package compatibility ranges; `requirements/ci-py312-macos-arm64.txt` is the exact runtime/dev constraint set for the Python 3.12 macOS ARM64 CI lane. CI pins `pip==25.0.1`, rejects dependency-intent drift before installation, preserves editable `.[dev]` installation under constraints, runs `pip check`, and rejects any missing/unexpected/version-mismatched installed distribution. Provider/local-serving extras remain outside ordinary CI. See `docs/20_CI_DEPENDENCY_REPRODUCIBILITY.md`.
 
 ## Task-5 boundary
 

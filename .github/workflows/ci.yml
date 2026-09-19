@@ -33,8 +33,22 @@ jobs:
       - name: Create isolated environment
         run: python3.12 -m venv .venv
 
-      - name: Install
-        run: .venv/bin/python -m pip install -e ".[dev]"
+      - name: Pin resolver
+        run: .venv/bin/python -m pip install --disable-pip-version-check "pip==25.0.1"
+
+      - name: Verify dependency intent
+        run: .venv/bin/python scripts/check_ci_dependency_lock.py check-intent
+
+      - name: Install reproducible CI environment
+        run: |
+          .venv/bin/python -m pip install --disable-pip-version-check \
+            -c requirements/ci-py312-macos-arm64.txt \
+            -e ".[dev]"
+
+      - name: Verify dependency graph
+        run: |
+          .venv/bin/python -m pip check
+          .venv/bin/python scripts/check_ci_dependency_lock.py check-installed
 
       - name: Ruff
         run: .venv/bin/python -m ruff check src tests
