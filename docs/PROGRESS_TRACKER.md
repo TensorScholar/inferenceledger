@@ -24,7 +24,7 @@ Status date: 2026-09-19
 - **Main branch governance:** unprotected at the latest verified GitHub metadata
 - **Next critical action:** obtain one real external collaborator case and freeze one legitimate concrete pilot instance before any included execution event.
 
-No canonical **external pilot-acquisition package** is currently evidenced on main. Protocol documents and PR #44 must not be silently promoted into such a claim.
+Canonical Task-5 preparation now has two explicit surfaces: `docs/18_TASK5_EXTERNAL_PILOT_ACQUISITION.md` for acquisition/qualification and `docs/19_TASK5_CANDIDATE_INTAKE_TEMPLATE.md` for fail-closed external-fact intake. They are preparation artifacts only and do not create an external owner, frozen workload, consent, calibrated evaluator, spend authorization, execution, or validation evidence. PR #44 remains OPEN / DRAFT pending reconciliation; it must not be treated as an executed or frozen pilot.
 
 ## Active readiness model
 
@@ -99,7 +99,7 @@ This table describes repository truth, not a mandate to implement every issue be
 | #37 generic integrity manifest | `PARTIALLY_IMPLEMENTED` | deterministic pilot manifest exists and is tested | generic non-pilot decision-bundle scope remains unproven |
 | #38 generic execution-evidence semantics | `PARTIALLY_IMPLEMENTED` | pilot contract has separate measurement/collection/assignment axes | canonical semantics across non-pilot evidence surfaces remain |
 | #39 generic exact money | `PARTIALLY_IMPLEMENTED` | exact pilot surface exists; legacy benchmark SQLite still uses float/`REAL` | repository-wide authoritative monetary migration if justified |
-| #40 billable health checks | `IMPLEMENTED_PENDING_ACCEPTANCE_CHECK` | PR #43 uses model metadata, `max_retries=0`, and tests prohibit Chat Completions fallback | issue acceptance/closure decision only; no remaining pilot-path code gap found |
+| #40 billable health checks | `CLOSED / COMPLETED` | Acceptance audit on current `main` verified non-inference OpenAI-compatible metadata health checks, `max_retries=0`, fail-closed no-completion fallback, non-inference TGI/local vLLM health paths, and local-fake tests; acceptance comment recorded before closure | no remaining accepted-scope gap; future backends must preserve the non-inference/evidence-bearing invariant |
 
 ## Historical evidence — immutable
 
