@@ -24,7 +24,7 @@ Status date: 2026-09-19
 - **Main branch governance:** unprotected at the latest verified GitHub metadata
 - **Next critical action:** obtain one real external collaborator case and freeze one legitimate concrete pilot instance before any included execution event.
 
-No canonical **external pilot-acquisition package** is currently evidenced on main. Protocol documents and PR #44 must not be silently promoted into such a claim.
+Canonical Task-5 preparation now has two explicit surfaces: `docs/18_TASK5_EXTERNAL_PILOT_ACQUISITION.md` for acquisition/qualification and `docs/19_TASK5_CANDIDATE_INTAKE_TEMPLATE.md` for fail-closed external-fact intake. They are preparation artifacts only and do not create an external owner, frozen workload, consent, calibrated evaluator, spend authorization, execution, or validation evidence. PR #44 remains OPEN / DRAFT pending reconciliation; it must not be treated as an executed or frozen pilot.
 
 ## Active readiness model
 
