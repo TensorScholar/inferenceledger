@@ -2,12 +2,16 @@
 
 **Task:** 3 — make one pilot decision path authoritative.  
 **Scope:** selected external execution/import path only.  
-**Provider calls in this task:** none.  
-**Spend in this task:** `$0`.  
+**Task-3 status:** `COMPLETE / ENGINEERING_VERIFIED` in PR #42.  
+**Task-4 follow-on:** `COMPLETE / ENGINEERING_VERIFIED` in PR #43 for this selected path.  
+**Provider calls in Tasks 3–4 engineering work:** none.  
+**Task-3/4 engineering spend:** `$0`.
 
 ## Purpose
 
-Task 3 establishes one semantic owner from normalized execution/import evidence through the final migration-decision bundle. It does **not** refactor every benchmark or gateway path in the repository.
+Task 3 established one semantic owner from normalized execution/import evidence through the final migration-decision bundle. It did **not** refactor every benchmark or gateway path in the repository.
+
+Task 4 subsequently hardened that selected path with the pilot-specific evidence contracts required by `comparative-external-pilot-v1`.
 
 The selected pilot-authoritative path is:
 
@@ -24,6 +28,7 @@ persist_benchmark_run()
         +--> segment evidence
         +--> SQLiteBenchmarkLedger
         +--> SQLiteBenchmarkContextStore
+        +--> prospective pilot exact/acquisition sidecars
         |
         v
 decide_stored_change()
@@ -33,13 +38,15 @@ decide_stored_change()
         +--> segment evidence
         +--> cost reconciliation
         +--> Change Gate
+        +--> pilot semantic validation
         +--> provenance / pre-registration classification
+        +--> deterministic evidence manifest
         |
         v
 decision.json + decision.md + supporting decision artifacts
 ```
 
-The execution adapter may change in a future concrete pilot, but any pilot adapter must cross the same normalized run-evidence boundary before comparison/report semantics are applied.
+The execution adapter may change for a concrete pilot, but any claim-bearing adapter must cross the same normalized run-evidence boundary before comparison/report semantics are applied.
 
 ## Authoritative ownership
 
@@ -47,124 +54,154 @@ The execution adapter may change in a future concrete pilot, but any pilot adapt
 
 `inference_engine.application.services.benchmarking.litellm_arm_service`
 
-Owns only the selected LiteLLM/external execution acquisition mechanics:
+Owns the selected LiteLLM/external acquisition mechanics:
 
 - frozen experiment/workload checks;
 - LiteLLM completion invocation and callback capture;
-- import of external logging evidence into `RequestTrace` / `ProviderAttempt`;
+- complete quiescent payload-chain capture for retry/fallback evidence;
+- import into `RequestTrace` / `ProviderAttempt`;
+- exact pilot monetary extraction before legacy float analysis conversion;
 - deterministic workload-declared evaluation;
-- raw/private evidence hashing and sanitized payload preservation;
-- execution-provenance capture.
+- sanitized/raw-hash evidence output;
+- delegation to the run-evidence service.
 
-It does not own migration comparison or final decision semantics.
+This does not make LiteLLM the product boundary. It is the current reference external adapter.
 
 ### Run-evidence boundary
 
 `inference_engine.application.services.benchmarking.run_evidence_service.persist_benchmark_run`
 
-Owns, for the selected path:
+Owns selected-path:
 
-- exact request-context / trace coverage validation;
-- aggregate run summarization;
-- segment summarization;
-- canonical run persistence;
-- canonical workload-context persistence;
-- optional deterministic report/segment artifact writes.
+- trace/context coverage validation;
+- run summarization;
+- segment evidence;
+- benchmark/context persistence;
+- prospective pilot acquisition semantics and exact-cost sidecar persistence when supplied.
 
-Adapters must not independently redefine these meanings after crossing this boundary.
+The selected script should not redefine these semantics.
 
 ### Migration decision boundary
 
 `inference_engine.application.services.benchmarking.migration_decision_service.decide_stored_change`
 
-Owns, for the selected path:
+Owns selected-path:
 
-- workload-item pairing audit;
-- provider/model migration comparison through `compare_paired_runs`;
-- paired statistical evidence;
-- segment evidence used by the gate;
-- route/execution reconciliation;
-- Change Gate evaluation;
-- experiment chronology/pre-registration classification;
-- final decision JSON/Markdown assembly.
+- stored baseline/candidate loading;
+- pairing and pairing audit;
+- workload-aware paired comparison;
+- segment evidence;
+- cost reconciliation;
+- Change Gate;
+- provenance/pre-registration representation;
+- pilot semantic consumption and study decision;
+- final decision bundle generation.
 
-Provider identity is allowed to differ between baseline and candidate. Workload identity, pairing, tags, context/trace coverage, and evidence sufficiency remain fail-closed.
+`workload_item_id`, not request UUID/order or provider equality, is the selected migration pairing identity.
 
 ## Thin adapters
 
-The following scripts are adapters, not semantic owners:
+### `scripts/run_litellm_workload.py`
 
-- `scripts/run_litellm_workload.py` delegates selected external-arm execution to `execute_litellm_arm`.
-- `scripts/decide_change.py` delegates the stored migration decision to `decide_stored_change`.
+Delegates the selected external-arm run to the application service.
 
-The scripts retain their existing command-line interface and compatibility helper exports where required by existing tests.
+### `scripts/decide_change.py`
+
+Delegates the selected stored migration decision to the application service. The CLI may select the pilot semantic-enforcement mode, but the service owns the decision semantics.
 
 ## Legacy aggregate comparison
 
-`benchmarking.harness.compare_reports` and `scripts/run_benchmark.py compare` remain legacy aggregate diagnostics.
+`benchmarking.harness.compare_reports` and `scripts/run_benchmark.py compare` remain legacy aggregate/reference diagnostics.
 
-They are **not pilot-authoritative** and must not be used to support a migration approval/rejection claim. In particular, their historical same-provider comparability rule does not govern the selected pilot path.
+They are **not pilot-authoritative** and must not be used to support the Task-5 comparative migration approval/rejection claim.
 
-Provider/model migrations on the authoritative path are evaluated through `compare_paired_runs`, whose comparability contract is based on frozen workload identity and explicit workload-item pairing rather than provider equality.
+Their historical same-provider comparability rule therefore does not govern the selected paired pilot path.
 
-This Task-3 change intentionally avoids rewriting historical aggregate-report semantics merely to make every repository path identical.
+This is the key reason issue #31 is `PARTIALLY_IMPLEMENTED`, not closed: the first-pilot contradiction is bounded, while generic/reference orchestration still has parallel ownership.
 
 ## Cost-provenance reporting
 
-The authoritative decision service derives the decision bundle's cost-evidence classification text from the actual stored attempt evidence:
+The selected migration decision path derives cost evidence from stored attempt/source metadata and, for a prospective pilot, the Task-4 exact monetary evidence.
 
-- observed `CostEvidenceKind` values;
-- observed external `cost_source` values.
+A legacy generic reporting helper still contains historical LiteLLM-oriented wording for non-pilot paths. It does not govern the prospective pilot's exact/evidence-contract section.
 
-The final decision path therefore does not hardcode a LiteLLM/local-specific provenance rule.
+Task 3 therefore removed the contradiction from the selected path rather than claiming a full repository report rewrite.
 
-This is only a semantic-source correction. It does **not** establish exact generic monetary preservation, provider-ledger truth, or final-invoice truth.
+## Task-4 pilot evidence hardening — complete on selected path
+
+The section that was originally titled **“Task-4 boundary remains open”** described the state at Task-3 completion. PR #43 subsequently closed those **pilot-specific** gaps.
+
+Implemented for the selected prospective pilot path:
+
+- exact decimal-string attempt/request monetary evidence;
+- explicit currency/rate/rounding/aggregation/equality policy;
+- exact-cost sidecar persistence and exact-to-derived-float boundary;
+- complete retry/fallback payload-chain preservation or explicit unknown cost;
+- non-inference OpenAI-compatible health checking with SDK retries disabled;
+- separate measurement, collection, and assignment semantics;
+- frozen owner/workload/evaluator/pairing/comparator/study-output contract schema;
+- semantics ablation using the same evidence and Change Gate;
+- deterministic `pilot-evidence-manifest-v1`;
+- fail-closed workload hash/cardinality rebinding at decision time;
+- human-readable pilot evidence semantics in `decision.md`.
+
+These are prospective pilot contracts. They do **not** establish:
+
+- repository-wide replacement of legacy float/SQLite `REAL` monetary fields;
+- a generic non-pilot manifest contract;
+- generic execution-evidence semantics across every legacy surface;
+- provider ledger or final invoice truth;
+- production readiness.
+
+Those distinctions preserve issues #37–#39 as broader generic scopes.
 
 ## Historical compatibility
 
-This Task does not regenerate, modify, or relabel Mission 4, Mission 5, Mission 6B-OR, or Mission 6C artifacts.
+Tasks 3–4 do not regenerate, modify, or relabel Mission 4, Mission 5, Mission 6B-OR, or Mission 6C artifacts.
 
-Historical report schemas remain readable. Existing low-level benchmarking functions remain available for historical readers and non-authoritative diagnostics.
+Historical readers remain supported.
 
-## Task-4 boundary remains open
+Mission 6B-OR remains `VALIDATED_MISMATCH`.
 
-The authoritative orchestration path does **not** mean the pilot is ready to execute.
+## Current Task-5 boundary
 
-The following remain Task-4 requirements on this path:
+The pilot-critical engineering path is ready to represent a valid concrete instance, but no real instance is frozen.
 
-- exact/reconstructable monetary persistence and equality semantics;
-- explicit currency/rate/rounding contract;
-- complete retry/fallback/ancillary-billable-attempt visibility or explicit unknowns;
-- measurement vs estimated semantics;
-- replay/shadow/live/import collection semantics;
-- controlled vs observational assignment semantics;
-- deterministic evidence-bundle integrity manifest;
-- evaluator/population/positive-control record;
-- pilot-specific pairing/missing-outcome policy integration;
-- comparator evidence-parity record;
-- decision-quality/abstention/effort/delay output contract;
-- minimum semantics ablation required by the frozen pilot protocol.
+Task-5 execution remains:
 
-No provider execution or paid call is required to establish Task 3.
+`BLOCKED — EXTERNAL FACTS REQUIRED`
 
-## Supported claim after verification
+A real instance must still supply/approve:
 
-After this change is CI-verified and merged, the supported engineering claim is:
+- accountable external owner and consent;
+- frozen workload and selection procedure;
+- baseline/candidate change;
+- critical segments and hard requirements;
+- evaluator identity/version with passed controls;
+- strong conventional comparator and evidence parity;
+- acquisition/assignment and retry/fallback plan;
+- accounting basis;
+- paid-spend ceiling if paid execution is required.
 
-> InferenceLedger has one selected pilot path with shared run-evidence persistence and one paired migration-decision/report owner, and its external LiteLLM execution script and decision script are thin adapters over those application services.
+PR #44 is OPEN / DRAFT and is only a preparation gate. It is not an executed pilot or validation result.
 
-This does **not** support:
+## Supported claim
 
-- external/customer decision-value validation;
-- pilot readiness;
-- provider billing or invoice truth;
+After Tasks 3–4, the supported engineering claim is:
+
+> One selected prospective comparative-pilot path has authoritative execution/import-to-decision ownership and can preserve the pilot-specific evidence semantics required by the frozen protocol.
+
+Unsupported claims include:
+
+- comparative decision-value superiority;
+- customer validation;
+- provider billing truth outside the stated accounting surface;
+- final-invoice truth;
 - production readiness;
-- comparative superiority;
-- `PILOT_VALIDATED`;
 - commercial validation.
 
 ## Broader issue #31
 
-This closes the **pilot-critical Task-3 subset** of issue #31. It does not claim that every legacy script, CLI, API, gateway path, or generic benchmark workflow in the repository has been consolidated behind one universal orchestration service.
+Issue #31 remains open for generic/reference orchestration debt.
 
-That broader cleanup remains deferred unless the concrete pilot or a later claim requires it.
+The first-pilot path does not require a whole-repository orchestration rewrite before external instance acquisition. Any further #31 work must be justified by a concrete claim or external pilot need rather than architectural neatness alone.
