@@ -99,7 +99,7 @@ This table describes repository truth, not a mandate to implement every issue be
 | #37 generic integrity manifest | `PARTIALLY_IMPLEMENTED` | deterministic pilot manifest exists and is tested | generic non-pilot decision-bundle scope remains unproven |
 | #38 generic execution-evidence semantics | `PARTIALLY_IMPLEMENTED` | pilot contract has separate measurement/collection/assignment axes | canonical semantics across non-pilot evidence surfaces remain |
 | #39 generic exact money | `PARTIALLY_IMPLEMENTED` | exact pilot surface exists; legacy benchmark SQLite still uses float/`REAL` | repository-wide authoritative monetary migration if justified |
-| #40 billable health checks | `IMPLEMENTED_PENDING_ACCEPTANCE_CHECK` | PR #43 uses model metadata, `max_retries=0`, and tests prohibit Chat Completions fallback | issue acceptance/closure decision only; no remaining pilot-path code gap found |
+| #40 billable health checks | `CLOSED / COMPLETED` | Acceptance audit on current `main` verified non-inference OpenAI-compatible metadata health checks, `max_retries=0`, fail-closed no-completion fallback, non-inference TGI/local vLLM health paths, and local-fake tests; acceptance comment recorded before closure | no remaining accepted-scope gap; future backends must preserve the non-inference/evidence-bearing invariant |
 
 ## Historical evidence — immutable
 
