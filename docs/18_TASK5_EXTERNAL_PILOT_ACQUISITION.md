@@ -42,7 +42,7 @@ A weak comparator constructed to produce a favorable result is not admissible.
 
 ## 3. Candidate-facing explanation
 
-InferenceLedger is running a research/validation pilot around one real inference migration decision. The pilot compares the decision produced with InferenceLedger's explicit evidence semantics against the decision produced by the collaborator's competent conventional process, while keeping the underlying evidence materially equivalent.
+InferenceLedger is preparing a research/validation pilot around one real inference migration decision. The pilot compares the decision produced with InferenceLedger's explicit evidence semantics against the decision produced by the collaborator's competent conventional process, while keeping the underlying evidence materially equivalent.
 
 ### What we need from a collaborator
 
