@@ -47,7 +47,7 @@ PR #44 is OPEN / DRAFT and is only a fail-closed pilot-instance preparation gate
 
 The primary Task-5 blocker is not a missing pilot-critical subsystem. It is the absence of a real external instance with independently supplied owner/workload/requirements/evaluator/comparator and consent facts.
 
-No canonical external pilot-acquisition package is currently evidenced on main.
+The canonical Task-5 acquisition/qualification package and candidate intake are `docs/18_TASK5_EXTERNAL_PILOT_ACQUISITION.md` and `docs/19_TASK5_CANDIDATE_INTAKE_TEMPLATE.md`. They organize external-fact collection and qualification only; they do not freeze a concrete pilot, authorize spend, execute a pilot, or increase the validation state.
 
 ## Current engineering truth
 
