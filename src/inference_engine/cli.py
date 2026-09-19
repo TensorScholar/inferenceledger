@@ -13,8 +13,7 @@ from .infrastructure.models.openai_backend import OpenAIBackend, RetryPolicy
 from .infrastructure.telemetry.request_log import JsonlRequestLog, RequestTrace
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(prog="inference-smoke")
+def _add_smoke_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--provider", choices=["openai"], default="openai")
     parser.add_argument("--execution-provider", default=None)
     parser.add_argument("--pricing-provider", default=None)
@@ -25,7 +24,38 @@ def main() -> int:
     parser.add_argument("--max-tokens", type=int, default=128)
     parser.add_argument("--temperature", type=float, default=0.0)
     parser.add_argument("--log-path", default="reports/request-ledger.jsonl")
-    args = parser.parse_args()
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="inferenceledger",
+        description="InferenceLedger command-line interface.",
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    smoke = subparsers.add_parser(
+        "smoke",
+        help="Run the existing OpenAI-compatible smoke execution path.",
+    )
+    _add_smoke_arguments(smoke)
+    return parser
+
+
+def _build_legacy_smoke_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="inference-smoke")
+    _add_smoke_arguments(parser)
+    return parser
+
+
+def main() -> int:
+    args = _build_parser().parse_args()
+    if args.command == "smoke":
+        return asyncio.run(_run_smoke(args))
+    raise RuntimeError(f"unsupported command: {args.command}")
+
+
+def smoke_main() -> int:
+    """Compatibility entrypoint retained for the 0.1.x line."""
+    args = _build_legacy_smoke_parser().parse_args()
     return asyncio.run(_run_smoke(args))
 
 
