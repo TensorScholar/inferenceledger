@@ -60,7 +60,7 @@ The selected pilot path now has:
 - evaluator, pairing, comparator-parity, study-output, and semantics-ablation contracts;
 - OpenAI-compatible health checks that use non-inference model metadata rather than Chat Completions.
 
-These capabilities do **not** imply generic repository-wide completion. In particular, generic orchestration consolidation, dependency locking, branch governance, gateway-era ownership cleanup, post-change revalidation, a generic non-pilot manifest/evidence-mode contract, and a repository-wide migration away from legacy float/SQLite `REAL` monetary fields remain separate backlog items.
+These capabilities do **not** imply generic repository-wide completion. In particular, generic orchestration consolidation, branch governance, gateway-era ownership cleanup, post-change revalidation, a generic non-pilot manifest/evidence-mode contract, and a repository-wide migration away from legacy float/SQLite `REAL` monetary fields remain separate backlog items. Repository CI/dev dependency reproducibility is handled separately by the checked-in Python 3.12/macOS ARM64 constraint contract.
 
 ## Current phase — Task 5
 
@@ -118,6 +118,8 @@ The CI job is `lint-type-test` and runs Ruff, mypy, and pytest.
 
 The workflow retains `permissions: contents: read` and `actions/checkout` with `persist-credentials: false`.
 
+For reproducible repository verification, CI pins the resolver and consumes `requirements/ci-py312-macos-arm64.txt`; see [CI Dependency Reproducibility](./docs/20_CI_DEPENDENCY_REPRODUCIBILITY.md). `pyproject.toml` remains the package compatibility/intention surface, and provider/local-serving extras remain outside ordinary CI.
+
 Passing CI is engineering evidence only. It is not external/customer/commercial validation.
 
 ## Current non-pilot repository debt
@@ -126,7 +128,6 @@ The first external pilot is blocked by external facts, not by a missing pilot-cr
 
 - package/CLI identity (#30);
 - generic orchestration consolidation beyond the selected pilot path (#31);
-- dependency lock/constraints reproducibility (#32);
 - main protection and self-hosted-runner governance (#33);
 - gateway-era ownership cleanup (#35);
 - post-change revalidation (#36);
