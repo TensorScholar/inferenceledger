@@ -69,7 +69,6 @@ Still unresolved at generic repository scope:
 
 - distribution/CLI identity (#30);
 - broad benchmark/reference-executor orchestration consolidation (#31);
-- dependency lock/constraints reproducibility (#32);
 - branch protection/ruleset and runner trust governance (#33);
 - gateway-era module ownership audit (#35);
 - post-change revalidation/drift contract (#36);
@@ -98,7 +97,7 @@ The workflow keeps `contents: read` and checkout `persist-credentials: false`.
 
 Current GitHub metadata still reports `main` as **unprotected**. Therefore issue #33 remains open regardless of successful CI runs.
 
-Dependency installation still uses `pip install -e ".[dev]"` against broad package ranges and no checked-in lock/constraints file is present. Therefore issue #32 remains open.
+Repository CI/dev dependency resolution is frozen for the Python 3.12/macOS ARM64 CI lane by `requirements/ci-py312-macos-arm64.txt`. CI pins `pip==25.0.1`, verifies a dependency-intent digest before installation, installs the project editable under the constraints, runs `pip check`, and verifies the exact installed graph. `pyproject.toml` remains the compatibility/intention surface and provider/local-serving extras remain optional. Issue #32 is **CLOSED / COMPLETED** after exact-head and post-merge acceptance verification.
 
 ## Status semantics
 
