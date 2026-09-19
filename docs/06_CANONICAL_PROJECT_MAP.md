@@ -232,6 +232,6 @@ PR #44 was a draft preparation gate. Its useful preparation semantics are supers
 
 Before execution, the frozen protocol still requires a real external owner/workload, consent, baseline/candidate, predeclared requirements, calibrated evaluator, strong comparator, evidence parity, acquisition/assignment semantics, retry/fallback plan, and explicit spend authorization if paid execution is needed.
 
-No canonical external pilot-acquisition package is evidenced on main.
+Canonical Task-5 acquisition/qualification preparation is present on main in `docs/18_TASK5_EXTERNAL_PILOT_ACQUISITION.md` and `docs/19_TASK5_CANDIDATE_INTAKE_TEMPLATE.md`; these preparation artifacts do not supply external facts, freeze a pilot instance, authorize spend, execute a pilot, or establish validation evidence.
 
 Historical outcomes, including Mission 6B-OR `VALIDATED_MISMATCH`, remain immutable.
