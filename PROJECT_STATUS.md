@@ -67,7 +67,6 @@ Implemented and verified on the selected pilot-authoritative path:
 
 Still unresolved at generic repository scope:
 
-- distribution/CLI identity (#30);
 - broad benchmark/reference-executor orchestration consolidation (#31);
 - branch protection/ruleset and runner trust governance (#33);
 - gateway-era module ownership audit (#35);
@@ -88,6 +87,12 @@ Historical outcomes are immutable.
 - Mission 6C: post-hoc semantic clarification only; no historical relabel.
 
 Mission 6B-OR is not direct OpenAI billing-ledger truth, final-invoice truth, production economics, customer validation, or comparative decision-value validation.
+
+## Distribution and CLI identity
+
+The installable distribution is `inferenceledger`. The canonical console command is `inferenceledger smoke`. The internal import package remains `inference_engine`, and the top-level `inference_engine/__init__.py` shim remains the tested fresh-checkout compatibility owner. The legacy `inference-smoke` command is retained through `0.1.x` as a compatibility alias, with earliest removal in `0.2.0` only after supported-consumer evidence permits it.
+
+This identity normalization does not change pilot evidence, external validation, or product readiness.
 
 ## CI and governance
 
