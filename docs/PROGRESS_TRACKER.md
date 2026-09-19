@@ -89,7 +89,7 @@ This table describes repository truth, not a mandate to implement every issue be
 | Issue | Classification | Current evidence | Remaining gap |
 | --- | --- | --- | --- |
 | #29 stale status docs | `IMPLEMENTED_PENDING_ACCEPTANCE_CHECK` in this reconciliation branch | root/status surfaces are being synchronized with Tasks 1–4 | merge/accept this focused docs PR |
-| #30 package/CLI identity | `STILL_OPEN` | `pyproject.toml` still exposes `cost-optimized-inference` / `inference-smoke` | compatibility-conscious identity decision and migration |
+| #30 package/CLI identity | `CLOSED / COMPLETED` | distribution=`inferenceledger`; canonical CLI=`inferenceledger smoke`; `inference-smoke` retained as a tested 0.1.x compatibility alias; internal import package/shim intentionally retained | no remaining accepted-scope gap; alias earliest removal is 0.2.0 after supported-consumer evidence permits it |
 | #31 orchestration consolidation | `PARTIALLY_IMPLEMENTED` | PR #42 established one pilot-authoritative path; legacy `run_benchmark.py`/`compare_reports` remain | generic/reference-path consolidation if separately justified |
 | #32 dependency reproducibility | `CLOSED / COMPLETED` | checked-in Python 3.12/macOS ARM64 constraints; pinned pip resolver; pre-install dependency-intent digest check; post-install exact-graph + `pip check`; documented regeneration procedure | no remaining accepted-scope gap; other platform-specific lock equivalence is outside this scoped CI contract |
 | #33 main protection/runner trust | `STILL_OPEN` | CI permissions are conservative, but live `main` is unprotected | branch/ruleset governance + explicit trust-boundary documentation |
@@ -140,7 +140,7 @@ These values must not be fabricated from repository defaults.
 
 ### Separate repository debt
 
-Issues #30–#39 contain real generic/governance/maintainability work. They do not automatically become first-pilot blockers. Each must be justified against a concrete claim or external case before implementation.
+Remaining open generic/governance/maintainability issues in this range do not automatically become first-pilot blockers. Each must be justified against a concrete claim or external case before implementation.
 
 ## Product boundary guardrail
 

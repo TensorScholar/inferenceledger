@@ -12,15 +12,15 @@ Latest code-bearing main anchor before this docs-only reconciliation: `3ca56334d
 | --- | --- | --- | --- |
 | Repository | `TensorScholar/inferenceledger` | same | canonical |
 | Product name | `InferenceLedger` in active strategy/status docs | same | canonical |
-| Python distribution | `cost-optimized-inference` | compatibility decision still required | issue #30 |
-| Python source package | `src/inference_engine` | retain unless consumer evidence justifies rename | active |
-| Top-level import shim | `inference_engine/__init__.py` | audit compatibility owner | issue #30 |
-| CLI | `inference-smoke` plus task-specific scripts | canonical product CLI decision still open | issue #30 |
+| Python distribution | `inferenceledger` | canonical distribution-facing identity | canonical |
+| Python source package | `src/inference_engine` | retained; import-package rename is not required for product identity | active |
+| Top-level import shim | `inference_engine/__init__.py` | retained/tested fresh-checkout compatibility owner | active |
+| CLI | `inferenceledger smoke` canonical; `inference-smoke` compatibility alias | alias retained through 0.1.x; earliest removal 0.2.0 after supported-consumer evidence | canonical + compatibility |
 | API | FastAPI reference executor | reference/integration surface, not product thesis | retain narrowly |
 | Pilot decision artifacts | versioned decision/evidence bundle | selected authoritative path | active |
 | Release identity | no generalized production-readiness claim | no release claim without evidence | guarded |
 
-Historical experiment artifact names are not renamed for identity cleanup.
+Historical experiment artifact names are not renamed for identity cleanup. Distribution identity and Python import-package identity are intentionally decoupled: the public package/CLI may be InferenceLedger while stable internal imports remain `inference_engine`.
 
 ## Product boundary
 
@@ -182,7 +182,6 @@ Rules:
 
 ### Generic/governance work — still separate
 
-- issue #30 — distribution/CLI identity;
 - issue #31 — generic/reference orchestration consolidation;
 - issue #33 — main protection and runner trust boundary;
 - issue #35 — gateway-era reachability/ownership audit;

@@ -110,6 +110,24 @@ Mission 6B-OR's monetary R2–R5 surfaces matched exactly within its frozen expe
 
 Historical artifacts are not regenerated to fit newer semantics.
 
+## Distribution and CLI identity
+
+The installable Python distribution is `inferenceledger`. The internal Python import package remains `inference_engine` by design; renaming imports would create migration cost without improving the distribution-facing product contract.
+
+The canonical console surface is:
+
+```bash
+inferenceledger smoke --prompt "hello"
+```
+
+The historical flat command remains available as a compatibility alias:
+
+```bash
+inference-smoke --prompt "hello"
+```
+
+`inference-smoke` is retained for the `0.1.x` line. Its earliest removal is `0.2.0`, and only after repository/supported-workflow evidence shows that no maintained consumer still depends on it. Historical experiment commands and artifact paths are not renamed.
+
 ## Development and CI
 
 The repository CI workflow runs on the repository-scoped self-hosted runner using `[self-hosted, macOS, ARM64]`.
@@ -126,7 +144,6 @@ Passing CI is engineering evidence only. It is not external/customer/commercial 
 
 The first external pilot is blocked by external facts, not by a missing pilot-critical subsystem. Separate repository debt remains tracked in issues #29–#39. Issue #40 is closed/completed after an acceptance audit of the non-inference health-check implementation.
 
-- package/CLI identity (#30);
 - generic orchestration consolidation beyond the selected pilot path (#31);
 - main protection and self-hosted-runner governance (#33);
 - gateway-era ownership cleanup (#35);

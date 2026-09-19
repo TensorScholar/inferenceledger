@@ -1,7 +1,7 @@
 [project]
-name = "cost-optimized-inference"
+name = "inferenceledger"
 version = "0.1.0"
-description = "Honest SLO-aware LLM inference gateway and benchmark lab"
+description = "Bounded inference-change assurance with reconstructable quality, reliability, latency, and economic evidence"
 readme = "README.md"
 requires-python = ">=3.11,<3.13"
 authors = [{ name = "Mohammad Atashi" }]
@@ -14,8 +14,12 @@ dependencies = [
   "numpy>=1.26,<2",
 ]
 
+[project.urls]
+Repository = "https://github.com/TensorScholar/inferenceledger"
+
 [project.scripts]
-inference-smoke = "inference_engine.cli:main"
+inferenceledger = "inference_engine.cli:main"
+inference-smoke = "inference_engine.cli:smoke_main"
 
 [project.optional-dependencies]
 dev = [
