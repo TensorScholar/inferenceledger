@@ -58,7 +58,7 @@ PR #44 is OPEN / DRAFT. It is a preparation/freeze-gate artifact only and does n
 
 A real pilot requires an independently supplied accountable owner, a genuine migration decision, approved/frozen workload, consent/retention rules, baseline/candidate configuration, predeclared quality/reliability/latency/economic/critical-segment requirements, a calibrated evaluator, a competent conventional comparator with materially equivalent evidence access, acquisition and assignment semantics, retry/fallback evidence design, and explicit spend authorization if paid execution is required.
 
-No canonical external pilot-acquisition package is currently evidenced on main.
+The canonical Task-5 acquisition/qualification package and fail-closed candidate intake are `docs/18_TASK5_EXTERNAL_PILOT_ACQUISITION.md` and `docs/19_TASK5_CANDIDATE_INTAKE_TEMPLATE.md`. Their existence does not supply any external pilot fact or change execution readiness.
 
 ## Historical evidence remains unchanged
 
