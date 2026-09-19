@@ -122,7 +122,7 @@ Passing CI is engineering evidence only. It is not external/customer/commercial 
 
 ## Current non-pilot repository debt
 
-The first external pilot is blocked by external facts, not by a missing pilot-critical subsystem. Separate repository debt remains tracked in issues #29–#40, including:
+The first external pilot is blocked by external facts, not by a missing pilot-critical subsystem. Separate repository debt remains tracked in issues #29–#39. Issue #40 is closed/completed after an acceptance audit of the non-inference health-check implementation.
 
 - package/CLI identity (#30);
 - generic orchestration consolidation beyond the selected pilot path (#31);
