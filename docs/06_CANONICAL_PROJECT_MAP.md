@@ -1,267 +1,239 @@
 # Canonical Project Map
 
-Status date: 2026-09-03
+Status date: 2026-09-19
 
-This map exists to prevent new work from being built on legacy identity or architecture ambiguity.
-It describes GitHub `main` at commit `e3eadc34a84d334bcd99132468e892344f8092dd` and the intended migration direction. Local-only state is not inferred from GitHub.
+This map defines the current repository ownership boundary after Tasks 1–4. It supersedes the 2026-09-03 architecture snapshot as a **current-state map** while preserving that earlier audit in Git history.
 
-## Canonical identity — current vs target
+Latest code-bearing main anchor before this docs-only reconciliation: `3ca56334d5136c58853554e9cbcf078761ba7160`.
 
-| Surface | Current GitHub state | Target | Status |
+## Canonical identity
+
+| Surface | Current state | Target / policy | Status |
 | --- | --- | --- | --- |
-| Repository | `TensorScholar/inferenceledger` | `TensorScholar/inferenceledger` | canonical |
-| Product name | `Cost-Optimized Inference` in README/docs | `InferenceLedger` | needs migration |
-| Python distribution | `cost-optimized-inference` | `inferenceledger` unless compatibility evidence requires otherwise | needs migration |
-| Python source package | `src/inference_engine` | decision deferred until import/compatibility audit | transitional |
-| Top-level import shim | `inference_engine/__init__.py` | remove or retain only with explicit compatibility contract | needs audit |
-| CLI | `inference-smoke` | `inferenceledger` with explicit subcommands | needs migration |
-| API product surface | FastAPI `/v1/inference` | reference executor/integration surface, not product identity | retain narrowly |
-| Benchmark naming | gateway/routing benchmark | migration/change evidence runs | needs migration |
-| Evidence artifacts | benchmark JSON/Markdown | versioned migration evidence bundle | evolve |
-| Release name | none published | `InferenceLedger` | clean opportunity |
+| Repository | `TensorScholar/inferenceledger` | same | canonical |
+| Product name | `InferenceLedger` in active strategy/status docs | same | canonical |
+| Python distribution | `cost-optimized-inference` | compatibility decision still required | issue #30 |
+| Python source package | `src/inference_engine` | retain unless consumer evidence justifies rename | active |
+| Top-level import shim | `inference_engine/__init__.py` | audit compatibility owner | issue #30 |
+| CLI | `inference-smoke` plus task-specific scripts | canonical product CLI decision still open | issue #30 |
+| API | FastAPI reference executor | reference/integration surface, not product thesis | retain narrowly |
+| Pilot decision artifacts | versioned decision/evidence bundle | selected authoritative path | active |
+| Release identity | no generalized production-readiness claim | no release claim without evidence | guarded |
 
-There are no published GitHub releases on the audited repository, which lowers migration risk but
-does not eliminate the need to inspect external package/import consumers before renaming the
-Python module.
+Historical experiment artifact names are not renamed for identity cleanup.
 
-## GitHub source map
+## Product boundary
 
-### Canonical active source
+InferenceLedger is a **bounded inference-change assurance** system.
 
-`src/inference_engine/` is the only full source tree on GitHub `main`.
+It is not primarily a generic inference gateway, generic router, generic evaluation platform, dashboard product, universal billing platform, or provider leaderboard.
 
-It currently contains:
+Routing, batching, caching, provider execution, and API surfaces may remain as reference infrastructure where they support reproducible migration evidence. They are not the product center.
 
-- `adapters/api/` — FastAPI surface;
-- `application/` — DTOs and execution services;
-- `benchmarking/` — workload, eval, comparison, SQLite ledger, exports;
-- `domain/` — batching, caching, cost, models, routing;
-- `infrastructure/` — provider backends and telemetry;
-- `cli.py`, configuration, and utilities.
+The current research question is whether explicit inference-specific evidence semantics improve consequential migration decisions versus a strong conventional workflow at acceptable coverage, effort, abstention, and delay.
 
-### Compatibility surface
+## Current source map
 
-`inference_engine/__init__.py` is a development import shim that appends
-`src/inference_engine` to the package path so imports can work from a fresh checkout before an
-editable install.
+### Domain and evidence semantics
 
-This shim has an explicit purpose. It is not a second implementation tree. It remains
-**JUSTIFIED TEMPORARILY** only if tests demonstrate a real supported workflow that requires it.
-A later identity PR must either:
+- `src/inference_engine/domain/models/` — request/response, provider-attempt, execution/economic evidence models;
+- `src/inference_engine/domain/cost/` — legacy/reference pricing and cost calculation;
+- `src/inference_engine/benchmarking/` — workload/eval/pairing/statistics/Change Gate, pilot contracts, exact pilot evidence, bundle manifest, reporting;
+- `src/inference_engine/infrastructure/telemetry/` — request/route trace persistence contracts;
+- `src/inference_engine/infrastructure/importers/` — external evidence adapters including LiteLLM;
+- `src/inference_engine/infrastructure/models/` — reference provider backends.
 
-1. retain it with a focused test and documented compatibility owner; or
-2. delete it after the install/developer workflow no longer requires it.
+### Application-level pilot owners
 
-### Legacy evidence in history
+The selected first-pilot path has explicit application owners:
 
-Repository history contains earlier broad architecture and unrelated/legacy work, including old
-"complete" platform claims and historical NEXUS/RAPL work. The 2026 truth reset removed much of
-that public positioning, but several gateway-era abstractions and documents remain.
+- `application.services.benchmarking.litellm_arm_service` — selected external/LiteLLM acquisition adapter;
+- `application.services.benchmarking.run_evidence_service.persist_benchmark_run()` — run report, segment, context, and persistence owner;
+- `application.services.benchmarking.migration_decision_service.decide_stored_change()` — stored paired migration decision/report owner.
 
-History is not itself a defect. Active legacy code is.
+The selected path is documented in [`16_AUTHORITATIVE_PILOT_DECISION_PATH.md`](./16_AUTHORITATIVE_PILOT_DECISION_PATH.md).
 
-## Architecture ownership audit
+### Thin pilot adapters
 
-### Current useful ownership
+- `scripts/run_litellm_workload.py` delegates selected external-arm execution to the application service;
+- `scripts/decide_change.py` delegates the selected migration decision to the application service.
 
-- provider execution: `infrastructure/models/`;
-- model pricing calculation: `domain/cost/`;
-- request/route telemetry: `infrastructure/telemetry/`;
-- benchmark orchestration: `scripts/run_benchmark.py` plus `benchmarking/`;
-- persistent benchmark data: `benchmarking/sqlite_ledger.py`;
-- deterministic quality checks: `benchmarking/eval.py`.
+### Legacy/reference surfaces
 
-### Structural problems to resolve
+`scripts/run_benchmark.py` and `benchmarking.harness.compare_reports()` remain legacy aggregate/reference surfaces. They are **not pilot-authoritative**.
 
-#### P0 — execution evidence is request-centric, not attempt-centric
+The generic benchmark script still owns substantial reference-executor orchestration, and the legacy aggregate comparator still carries same-provider comparability behavior. That is why issue #31 remains partially implemented rather than closed.
 
-A provider retry is collapsed into `provider_attempt_count` / `provider_retry_count` on one
-request trace. The actual attempts are not durable domain records.
+## Evidence ownership
 
-Required target:
+### Durable attempts and unknown cost
 
-```text
-WorkloadCase
-  -> Execution
-       -> Attempt 1
-       -> Attempt 2 (retry)
-       -> Attempt 3 (fallback)
-  -> Outcome
-  -> QualityEvidence reference(s)
-```
+Provider attempts are now durable evidence records. Failed/retried invocations are not categorically zero-cost: unknown cost remains unknown, and known amounts require explicit evidence.
 
-Each actual provider invocation that matters economically must be representable independently.
-Unknown usage/charge must remain unknown rather than becoming zero.
+This historical 2026-09-03 P0 finding is therefore **implemented for the current evidence model**; it is not a current Task-5 blocker.
 
-#### P0 — pricing authority is not sufficient for migration evidence
+### Pricing/economic semantics
 
-The current table is keyed by model name and one global version string.
+Provider/pricing provenance and fail-closed cost evidence exist.
 
-Required minimum dimensions should be justified from provider billing semantics, but are expected
-to include:
+For the prospective pilot path, Task 4 adds an **exact decimal-string authoritative monetary surface** with explicit currency, rate/equality/aggregation semantics and exact attempt-chain totals.
 
-- provider/integration identity;
-- model/SKU identity;
-- execution mode when price differs (online, batch, cache read/write, etc.);
-- billing unit/rate;
-- effective period or immutable price-record ID;
-- provenance/source;
-- optional customer/contract override with provenance;
-- currency.
+Generic benchmark/reference paths still retain binary `float` and SQLite `REAL` monetary fields. Therefore issue #39 remains partially implemented; Task 4 did not perform a repository-wide monetary migration.
 
-Historical evidence must reference the price record used for that run.
+### Workload pairing and segments
 
-#### P1 — benchmark runner is a parallel product surface
+Workload identity, paired comparison, segment evidence, critical-segment Change Gate checks, and missing-outcome fail-closed behavior are implemented for the selected decision path.
 
-`scripts/run_benchmark.py` currently constructs routers, backends, logging, evaluation, and
-reporting directly. It is useful as a reference path but owns too much orchestration.
+### Acquisition semantics
 
-Target direction:
+The prospective pilot contract represents three independent axes:
 
-- one application-level execution/comparison service;
-- CLI/script/API call that service;
-- provider/gateway specifics behind adapters;
-- report generation consumes canonical evidence objects rather than rebuilding semantics.
+- measurement: observed vs estimated;
+- collection: controlled replay / shadow / live / offline import;
+- assignment: controlled vs observational.
 
-#### P1 — gateway-era domain breadth
+These are pilot-specific contracts today. Generic execution-evidence semantics across every legacy surface remain broader issue #38 scope.
 
-Batching, caching, fallback, routing, and provider-serving abstractions were created for the prior
-gateway thesis. They must not be expanded merely because they exist.
+### Integrity manifest
 
-Each must be classified by use audit:
+`pilot-evidence-manifest-v1` is deterministic, versioned, distinguishes committed sanitized bytes from private hash references, and has offline fail-closed verification.
 
-- keep when needed by the reference executor or migration experiment;
-- migrate behind an adapter when it represents external execution infrastructure;
-- delete when unreferenced or duplicative.
+That satisfies the first-pilot bundle requirement. It does not automatically close issue #37's generic non-pilot bundle scope.
 
-For example, `domain/routing/fallback.py::FallbackChain` currently appears unreferenced outside
-its own definition on the audited default branch and is a deletion candidate pending full test and
-import audit.
+### Health checks
 
-## Canonical target dependency direction
+The OpenAI-compatible reference backend health check uses model metadata retrieval, not Chat Completions, with SDK automatic retries disabled. TGI uses its health endpoint and local vLLM health checking does not issue inference.
 
-The target should remain small:
+The selected/reference health-check path therefore no longer creates an untracked inference probe. Issue #40 can be evaluated for acceptance/closure independently from broader Task 5.
+
+## Historical architecture findings
+
+The 2026-09-03 project map identified the following as unresolved at that time:
+
+- request-centric rather than attempt-centric evidence;
+- zero-cost failed-trace semantics;
+- insufficient provider/pricing provenance;
+- same-provider-only aggregate comparison;
+- missing segment/evidence-mode contracts;
+- overgrown benchmark orchestration.
+
+Those were valid findings at that historical anchor. They are not silently rewritten.
+
+Current disposition:
+
+| Historical finding | Current disposition |
+| --- | --- |
+| durable attempt evidence / unknown cost | implemented before Tasks 1–4; preserved |
+| provider/pricing provenance | implemented for supported evidence paths |
+| same-provider contradiction | bypassed on the pilot-authoritative paired path; legacy aggregate path remains |
+| segment evidence | implemented |
+| decision-evidence completeness | Task 1 / PR #28 |
+| authoritative pilot path | Task 3 / PR #42 |
+| pilot acquisition semantics | Task 4 / PR #43 |
+| pilot exact money | Task 4 / PR #43; generic legacy floats remain |
+| pilot integrity manifest | Task 4 / PR #43; generic issue remains broader |
+| non-inference health check | Task 4 / PR #43 |
+| generic orchestration consolidation | still open beyond pilot path |
+
+## Canonical dependency direction
+
+The desired dependency direction remains:
 
 ```text
 core/domain evidence semantics
         |
         v
 application use cases
-  replay / import / compare / decide
+  execute / import / persist / compare / decide
         |
         v
-ports
-  executor / trace source / pricing / quality evidence
+ports / normalized evidence boundaries
         |
         v
 adapters
-  OpenAI-compatible reference executor
-  external gateway/telemetry adapters
-  SQLite/JSON evidence persistence
-  CLI / GitHub Action / optional API
+  reference executor
+  external telemetry/execution adapters
+  SQLite/JSON persistence
+  CLI/scripts/API
 ```
 
 Rules:
 
-- provider SDK types do not leak into economic domain semantics;
-- FastAPI does not own business logic;
-- SQLite schemas do not define the domain contract;
-- scripts do not implement alternate economic accounting;
-- quality remains an imported/narrow evidence dimension, not a generalized eval platform;
-- routing remains an execution input, not the product core.
+- provider SDK types do not define economic domain semantics;
+- FastAPI does not own migration-decision logic;
+- SQLite schema is persistence, not the product contract;
+- pilot scripts delegate decision semantics to application services;
+- quality remains narrow/importable evidence, not a generalized eval platform;
+- routing remains an execution input, not the product thesis.
 
-## Cleanup classification
+## Current backlog classification
 
-### P0
+### Pilot-critical path — complete / engineering-verified
 
-- replace zero-cost failed-attempt semantics with explicit cost-evidence completeness;
-- create durable attempt-chain representation before claiming retry/fallback economics;
-- prevent benchmark total cost from silently excluding potentially billable failures;
-- make pricing provenance sufficient to reproduce historical economic claims.
+- decision-evidence completeness (#28);
+- comparative pilot protocol (#41);
+- selected authoritative decision path (#42);
+- pilot exact monetary evidence;
+- retry/fallback exact attempt-chain visibility or explicit unknowns;
+- pilot acquisition semantics;
+- pilot integrity manifest;
+- evaluator/pairing/comparator/study-output contracts;
+- non-inference OpenAI-compatible health checks (#43).
 
-### P1
+### Generic/governance work — still separate
 
-- move public strategy from gateway/router to migration assurance;
-- permit valid cross-provider baseline/candidate comparisons;
-- add workload-segment comparison;
-- define evidence class and unknown/partial states;
-- reconcile distribution/product/CLI identity;
-- consolidate benchmark orchestration behind an application service;
-- audit and remove unreferenced gateway-era abstractions.
+- issue #30 — distribution/CLI identity;
+- issue #31 — generic/reference orchestration consolidation;
+- issue #32 — dependency lock/constraints reproducibility;
+- issue #33 — main protection and runner trust boundary;
+- issue #35 — gateway-era reachability/ownership audit;
+- issue #36 — post-change revalidation/drift evidence;
+- issue #37 — generic non-pilot integrity manifest;
+- issue #38 — generic evidence-acquisition semantics;
+- issue #39 — generic exact monetary representation/migration.
 
-### P2
+### Do not build by default
 
-- external execution-stack adapter;
-- external quality-evidence adapter;
-- pre/post deployment revalidation;
-- integrity manifest for evidence bundles.
-
-### P3
-
+- learned/smart routing;
+- broad provider catalog expansion;
 - dashboard polish;
-- broad integration catalog;
-- extensive deployment machinery.
+- graph database / generic provenance query language;
+- universal invoice platform;
+- generalized evaluation framework.
 
-### KEEP
+Each future engineering item must answer:
 
-- deterministic benchmark workload mechanism;
-- provider execution code that is useful as a controlled reference executor;
-- normalized provider error taxonomy after attempt-model integration;
-- local SQLite/JSON persistence where it serves reproducibility;
-- deterministic evaluators as narrow quality evidence;
-- strict lint/type/test baseline.
-
-### MIGRATE
-
-- current request trace into execution + attempt evidence;
-- benchmark reports into migration/change evidence;
-- router-specific comparison into execution-policy comparison;
-- model-only pricing into provider-aware price records.
-
-### DELETE candidates
-
-- unreferenced gateway-era fallback/batching/caching/routing code after use audit;
-- obsolete status/completion documentation that contradicts the canonical product decision;
-- redundant product names and CLI aliases after compatibility analysis.
-
-### ARCHIVE
-
-Historical benchmark artifacts may remain as explicitly labeled historical engineering evidence,
-but they must not be presented as validation of the new migration-assurance product thesis.
+> What specific claim or next experiment does this work enable or protect?
 
 ## GitHub governance state
 
-At audit time:
+Current workflow:
 
-- only `main` existed remotely;
-- GitHub reported `main` as not protected;
-- no repository rulesets were configured;
-- CI existed and the latest audited `main` run was green;
-- no open pull requests or issues were present;
-- no GitHub releases were published.
+- `name: CI`;
+- job display name: `lint-type-test`;
+- runner labels: `[self-hosted, macOS, ARM64]`;
+- Python 3.12;
+- isolated `.venv`;
+- Ruff, mypy, pytest;
+- workflow permission: `contents: read`;
+- checkout `persist-credentials: false`.
 
-Before substantial product implementation, changes should use focused branches and PRs even if
-repository-level protection cannot yet be configured through the available integration.
+Current live metadata still reports `main` as **unprotected**. Issue #33 therefore remains open.
 
-## Local reconciliation boundary
+CI success is engineering verification, not external validation.
 
-This document intentionally does not claim that the user's local checkout matches GitHub.
-Direct local filesystem access was unavailable during this GitHub audit.
+## Reproducibility boundary
 
-Local-only files, branches, nested repositories, generated artifacts, and unique unpushed work
-remain `UNKNOWN` until a read-only local snapshot or equivalent Git evidence is available.
-No GitHub cleanup should assume that local-only work is disposable.
+The CI/dev environment still installs `pip install -e ".[dev]"` from broad compatibility ranges. No checked-in lock/constraints file is present. Issue #32 therefore remains open even when CI is green.
 
-## Reconciliation tracker
+## Task-5 boundary
 
-| Item | Status |
-| --- | --- |
-| Canonical package | NEEDS WORK |
-| Duplicate source roots | CLEAN on GitHub; local UNKNOWN |
-| Legacy names | NEEDS WORK |
-| Compatibility shims | JUSTIFIED temporarily; needs explicit contract |
-| Dead code | NEEDS WORK |
-| Duplicate config | no P0 duplicate found on GitHub; deeper audit ongoing |
-| Duplicate docs | NEEDS WORK |
-| Local/GitHub divergence | UNKNOWN |
-| Release identity | NEEDS WORK |
+A real Task-5 instance is blocked by external facts, not by another generic infrastructure sprint.
+
+PR #44 is OPEN / DRAFT and is only a preparation gate. It is not an executed pilot.
+
+Before execution, the frozen protocol still requires a real external owner/workload, consent, baseline/candidate, predeclared requirements, calibrated evaluator, strong comparator, evidence parity, acquisition/assignment semantics, retry/fallback plan, and explicit spend authorization if paid execution is needed.
+
+No canonical external pilot-acquisition package is evidenced on main.
+
+Historical outcomes, including Mission 6B-OR `VALIDATED_MISMATCH`, remain immutable.
