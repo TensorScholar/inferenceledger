@@ -20,11 +20,11 @@ Status date: 2026-09-19
 - **External decision-value evidence:** `NOT_STARTED`
 - **Customer validation:** `NOT_STARTED`
 - **Commercial validation:** `NOT_STARTED`
-- **Current open Task-5 preparation PR:** `#44` — OPEN / DRAFT / not an executed pilot
+- **Superseded Task-5 preparation PR:** `#44` — CLOSED / UNMERGED / SUPERSEDED / historical preparation context only
 - **Main branch governance:** unprotected at the latest verified GitHub metadata
 - **Next critical action:** obtain one real external collaborator case and freeze one legitimate concrete pilot instance before any included execution event.
 
-Canonical Task-5 preparation now has two explicit surfaces: `docs/18_TASK5_EXTERNAL_PILOT_ACQUISITION.md` for acquisition/qualification and `docs/19_TASK5_CANDIDATE_INTAKE_TEMPLATE.md` for fail-closed external-fact intake. They are preparation artifacts only and do not create an external owner, frozen workload, consent, calibrated evaluator, spend authorization, execution, or validation evidence. PR #44 remains OPEN / DRAFT pending reconciliation; it must not be treated as an executed or frozen pilot.
+Canonical Task-5 preparation now has two explicit surfaces: `docs/18_TASK5_EXTERNAL_PILOT_ACQUISITION.md` for acquisition/qualification and `docs/19_TASK5_CANDIDATE_INTAKE_TEMPLATE.md` for fail-closed external-fact intake. They are preparation artifacts only and do not create an external owner, frozen workload, consent, calibrated evaluator, spend authorization, execution, or validation evidence. PR #44 is **CLOSED / UNMERGED / SUPERSEDED** and remains historical preparation context only; its disposition must not be treated as an executed or frozen pilot.
 
 ## Active readiness model
 
@@ -60,7 +60,7 @@ Unsupported statement:
 
 ## Task 5
 
-PR #44 (`Gate Task 5 concrete pilot instance freeze`) is OPEN / DRAFT at head `39646b434a8f4dbe618b90a05effa0c0283703b2`. Its CI #211 passed, but it remains a preparation artifact only.
+PR #44 (`Gate Task 5 concrete pilot instance freeze`) was a draft preparation artifact at head `39646b434a8f4dbe618b90a05effa0c0283703b2`. Its CI #211 passed, but canonical preparation ownership moved to docs 18/19 and the PR is **CLOSED / UNMERGED / SUPERSEDED**.
 
 It does **not** establish a real external owner, frozen real workload, consent, owner-approved requirements, calibrated external evaluator, real strong comparator, paid-spend authorization, pilot execution, or customer/commercial validation.
 

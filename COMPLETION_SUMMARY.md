@@ -54,7 +54,7 @@ Task 5 — Comparative External Decision-Value Pilot:
 - customer validation: **NOT_STARTED**;
 - commercial validation: **NOT_STARTED**.
 
-PR #44 is OPEN / DRAFT. It is a preparation/freeze-gate artifact only and does not satisfy the external requirements above.
+PR #44 was a preparation/freeze-gate draft. Its useful preparation semantics are superseded by the canonical Task-5 acquisition and intake surfaces, and it is **CLOSED / UNMERGED / SUPERSEDED**. The historical draft does not satisfy the external requirements above and its closure creates no pilot evidence.
 
 A real pilot requires an independently supplied accountable owner, a genuine migration decision, approved/frozen workload, consent/retention rules, baseline/candidate configuration, predeclared quality/reliability/latency/economic/critical-segment requirements, a calibrated evaluator, a competent conventional comparator with materially equivalent evidence access, acquisition and assignment semantics, retry/fallback evidence design, and explicit spend authorization if paid execution is required.
 

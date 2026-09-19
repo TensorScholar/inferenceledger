@@ -43,7 +43,7 @@ Current phase: **Task 5 — Comparative External Decision-Value Pilot**.
 - customer validation: **NOT_STARTED**
 - commercial validation: **NOT_STARTED**
 
-PR #44 is OPEN / DRAFT and is only a fail-closed pilot-instance preparation gate. It is not evidence of an executed pilot, a customer, external decision value, or increased readiness.
+PR #44 was a fail-closed pilot-instance preparation draft. Its useful preparation semantics are superseded by `docs/18_TASK5_EXTERNAL_PILOT_ACQUISITION.md` and `docs/19_TASK5_CANDIDATE_INTAKE_TEMPLATE.md`; it is **CLOSED / UNMERGED / SUPERSEDED** and remains historical preparation context only. This disposition is not evidence of an executed pilot, a customer, external decision value, or increased readiness.
 
 The primary Task-5 blocker is not a missing pilot-critical subsystem. It is the absence of a real external instance with independently supplied owner/workload/requirements/evaluator/comparator and consent facts.
 

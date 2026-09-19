@@ -183,7 +183,7 @@ A real instance must still supply/approve:
 - accounting basis;
 - paid-spend ceiling if paid execution is required.
 
-PR #44 is OPEN / DRAFT and is only a preparation gate. It is not an executed pilot or validation result.
+PR #44 was a draft preparation gate. Its useful preparation semantics are superseded by docs 18/19; it is **CLOSED / UNMERGED / SUPERSEDED** and remains historical preparation context only. Its closure is not an executed pilot or validation result.
 
 ## Supported claim
 

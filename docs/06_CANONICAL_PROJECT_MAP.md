@@ -230,7 +230,7 @@ The CI/dev environment still installs `pip install -e ".[dev]"` from broad compa
 
 A real Task-5 instance is blocked by external facts, not by another generic infrastructure sprint.
 
-PR #44 is OPEN / DRAFT and is only a preparation gate. It is not an executed pilot.
+PR #44 was a draft preparation gate. Its useful preparation semantics are superseded by docs 18/19; it is **CLOSED / UNMERGED / SUPERSEDED** and remains historical preparation context only. This does not create an executed pilot.
 
 Before execution, the frozen protocol still requires a real external owner/workload, consent, baseline/candidate, predeclared requirements, calibrated evaluator, strong comparator, evidence parity, acquisition/assignment semantics, retry/fallback plan, and explicit spend authorization if paid execution is needed.
 
