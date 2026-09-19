@@ -24,9 +24,7 @@ The selected path can prospectively preserve or represent the evidence required 
 The repository does not claim:
 
 - all engineering debt is resolved;
-- package/CLI identity is normalized;
 - generic repository-wide orchestration has one owner;
-- CI dependency resolution is lockfile/constraints reproducible;
 - `main` is protected by a branch protection rule/ruleset;
 - gateway-era modules have completed their ownership/removal audit;
 - post-change drift/revalidation is implemented;
