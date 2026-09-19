@@ -1,42 +1,80 @@
 # Completion Summary
 
-There is no full-project completion claim.
+There is **no full-project completion claim**.
 
-The repository has passed through two truth resets:
+The defensible completion statement is narrower:
 
-1. the earlier reset removed unsupported production-readiness claims from the inherited project;
-2. the September 2026 market/architecture audit rejected the generic gateway thesis as the
-   canonical product direction.
+> **Pilot-critical engineering for the first comparative external pilot path is complete and ENGINEERING_VERIFIED.**
 
-The current hypothesis is **vendor-neutral inference migration assurance**.
+This is an engineering milestone. It is not external, customer, commercial, production, or comparative-superiority validation.
 
-## What completion would require
+## Completed pilot-critical sequence
 
-A future product-completion claim requires evidence that the system can evaluate a meaningful
-inference change and preserve enough raw provenance for independent review.
+| Task | PR | Outcome |
+| --- | --- | --- |
+| Task 1 | #28 | fail-closed decision-evidence completeness |
+| Task 2 | #41 | comparative external pilot protocol v1 frozen |
+| Task 3 | #42 | selected pilot decision path made authoritative |
+| Task 4 | #43 | pilot evidence contract hardened and post-merge CI verified |
 
-At minimum, a defensible milestone must demonstrate:
+The selected path can prospectively preserve or represent the evidence required by the frozen pilot method, including attempt chains, pairing/segments, exact pilot monetary evidence, separate acquisition semantics, deterministic bundle integrity, evaluator/comparator records, and fail-closed study decisions.
 
-- frozen representative workload inputs;
-- actual baseline and candidate execution, or explicit non-observed/counterfactual labeling;
-- durable provider-attempt chains for retries/fallbacks;
-- explicit unknown/partial billing semantics;
-- reproducible provider/model price records with provenance;
-- cost, latency, reliability, and workload-segment evidence;
-- quality evidence sufficient to protect the economic claim without becoming a general eval
-  platform;
-- deterministic acceptance criteria where justified;
-- a generated evidence artifact that can be reconstructed from preserved inputs and execution
-  records;
-- relevant lint/type/test/release checks;
-- no contradictory package/product identity;
-- no unreviewed legacy execution path that can change the result.
+## What is not complete
 
-Customer validation, production readiness, partnership interest, generalized savings, and
-commercial readiness must remain unclaimed until separately demonstrated.
+The repository does not claim:
 
-## Current blocker
+- all engineering debt is resolved;
+- package/CLI identity is normalized;
+- generic repository-wide orchestration has one owner;
+- CI dependency resolution is lockfile/constraints reproducible;
+- `main` is protected by a branch protection rule/ruleset;
+- gateway-era modules have completed their ownership/removal audit;
+- post-change drift/revalidation is implemented;
+- every legacy monetary field has migrated away from binary float / SQLite `REAL`;
+- every evidence surface uses the pilot acquisition contract;
+- provider billing truth or final-invoice truth is generalized;
+- production readiness;
+- external decision-value validation;
+- customer validation;
+- commercial validation;
+- comparative superiority;
+- product-market fit.
 
-The next blocker is the request-centric economic ledger: retries/fallbacks are not first-class
-attempt records and failed requests currently become zero-cost traces. That evidence model must be
-corrected before broader migration-economics claims are allowed.
+## Current Task-5 state
+
+Task 5 — Comparative External Decision-Value Pilot:
+
+- preparation: **STARTED**;
+- concrete pilot instance: **NOT FROZEN**;
+- execution readiness: **BLOCKED — EXTERNAL FACTS REQUIRED**;
+- execution: **NOT STARTED**;
+- provider/customer calls: **0**;
+- authorized paid spend: **$0**;
+- external decision-value evidence: **NOT_STARTED**;
+- customer validation: **NOT_STARTED**;
+- commercial validation: **NOT_STARTED**.
+
+PR #44 is OPEN / DRAFT. It is a preparation/freeze-gate artifact only and does not satisfy the external requirements above.
+
+A real pilot requires an independently supplied accountable owner, a genuine migration decision, approved/frozen workload, consent/retention rules, baseline/candidate configuration, predeclared quality/reliability/latency/economic/critical-segment requirements, a calibrated evaluator, a competent conventional comparator with materially equivalent evidence access, acquisition and assignment semantics, retry/fallback evidence design, and explicit spend authorization if paid execution is required.
+
+No canonical external pilot-acquisition package is currently evidenced on main.
+
+## Historical evidence remains unchanged
+
+- Mission 4 remains `INCONCLUSIVE`.
+- Mission 5 remains `INCONCLUSIVE`.
+- Mission 6B-OR remains **`VALIDATED_MISMATCH`**.
+- Mission 6C remains post-hoc engineering clarification and does not relabel 6B-OR.
+
+Historical artifacts and preregistration chronology are not rewritten to fit later semantics.
+
+## What the next completion milestone actually is
+
+The next meaningful milestone is not another internal feature.
+
+It is:
+
+> Freeze and execute one real external comparative pilot instance under the existing protocol, then measure whether InferenceLedger changes decision quality or decision effort versus a strong conventional workflow with materially equivalent evidence access.
+
+Until then, customer decision-value evidence and commercial validation remain `NOT_STARTED`.

@@ -1,70 +1,151 @@
 # InferenceLedger Progress Tracker
 
-> Canonical project-management state. Repository code/history remains authoritative for code state. Percentages are planning estimates, not measurements. `Latest CI-verified main code SHA` refers to the latest code-bearing main commit whose CI actually executed and passed; the self-hosted CI evidence below is the current zero-cost execution proof.
+> Canonical project-management state. Live GitHub/code/tests are authoritative for current code state; committed immutable experiment artifacts are authoritative for historical experiment facts. This tracker does not convert engineering verification into external/customer/commercial validation.
+
+Status date: 2026-09-19
 
 ## Current control state
 
-- **Overall project status:** IN_PROGRESS
-- **Current code-bearing main SHA:** `7e414e4da69189b68403d2a806f491543fe41524`
-- **Latest CI-verified main code SHA:** `7e414e4da69189b68403d2a806f491543fe41524`
-- **Current active branch:** `main`
-- **Current PR:** `#27` — “Clarify OpenRouter evidence semantics without relabeling Mission 6B-OR” (MERGED)
-- **Current engineering phase:** Zero-cost self-hosted CI ENGINEERING_VERIFIED; local LiteLLM execution-stack pilot ENGINEERING_VERIFIED; local-synthetic Change Gate ENGINEERING_VERIFIED as `INCONCLUSIVE`; Mission 4.1 Git-locked spec contract ENGINEERING_VERIFIED; first published-reference Change Gate ENGINEERING_VERIFIED as `INCONCLUSIVE` with `GIT_PROVEN` pre-registration; Mission 5.1 absolute candidate-quality floor ENGINEERING_VERIFIED for future SHIP paths; Mission 6A provider-billing protocol locked with **$0 spend**; Mission 6B-OR OpenRouter gateway billing reconciliation EXTERNALLY_EXECUTED as `VALIDATED_MISMATCH`; Mission 6C OpenRouter evidence-semantics audit ENGINEERING_VERIFIED as post-hoc clarification with **$0 spend** and no historical relabel. Direct OpenAI provider billing-ledger validation and final-invoice validation remain `NOT_STARTED`
-- **Latest material milestone:** **FACT:** PR #26 pre-execution commit `6a8522a8921bfd3b1d86ba6fa953e508a8660139` (`2026-09-11T22:19:57Z`) passed self-hosted PR CI run #168/job `103441129704` (workflow run `34653617138`) before first paid request `2026-09-11T22:26:13.558943Z`. **FACT:** results commit `d0871115bfc7bd90584be83fc6259dfbd5608c3a` passed PR CI run #169/job `103445473529` (workflow run `34655039485`). **FACT:** merge SHA `959fb5a750001e945a063e458e2d23c4fc2666b3` passed push-triggered main CI run #170/job `103445999478` (workflow run `34655210810`). **FACT:** Mission 6B-OR executed 50/50 paid OpenRouter requests, retries 0, dedicated-key usage delta USD `0.00070845`, classification `VALIDATED_MISMATCH` (R1 token `tokens_prompt` vs response usage; R2–R5 exact cost MATCH). Canonical report: `benchmarks/reports/openrouter-billing-reconciliation-6b-20260911T220449Z/decision.md`. **FACT:** Mission 6C PR #27 head `8019b3308ce235a507bf145b861eac8e39890a1e` passed self-hosted PR CI run #173/job `103457378093` (workflow run `34658987156`). **FACT:** merge SHA `7e414e4da69189b68403d2a806f491543fe41524` passed push-triggered main CI run #174/job `103457695676` (workflow run `34659101717`). Mission 6C is a zero-spend post-hoc semantic audit; it does not relabel 6B-OR. Monetary R2–R5 remain exact MATCH. R1 remains the historical token-field semantic MISMATCH. **FACT:** this is not OpenAI billing-ledger validation and not final-invoice validation. Mission 5 remains `INCONCLUSIVE`. Planning percentages are unchanged.
-- **Local/GitHub code divergence:** `NONE / VERIFIED`; local `main` matches `origin/main` after the Mission 6C merge; this tracker-state synchronization follows verified PR and main CI
-- **Hosted CI state:** `CONFIRMED QUOTA EXHAUSTION / SUPERSEDED` — the repository owner confirmed GitHub-hosted Actions quota exhaustion; hosted runs #132 and #133 failed before runner assignment. The repository-scoped self-hosted path is now verified end-to-end.
-- **Next critical action:** Stop after Mission 6C. Do not start direct OpenAI billing validation, another OpenRouter model, Anthropic/Gemini validation, a larger benchmark, customer pilot, dashboard work, or release engineering from this result.
+- **Strategic thesis:** `NARROWED — bounded inference-change assurance`
+- **Current phase:** `Task 5 — Comparative External Decision-Value Pilot`
+- **Latest code-bearing main anchor before this docs-only reconciliation:** `3ca56334d5136c58853554e9cbcf078761ba7160`
+- **Latest code-bearing main CI:** `#210` / run `34755267279` — `SUCCESS`
+- **Current pilot-critical engineering:** Tasks 1–4 `COMPLETE / ENGINEERING_VERIFIED`
+- **Task-5 preparation:** `STARTED`
+- **Concrete pilot instance:** `NOT FROZEN`
+- **Execution readiness:** `BLOCKED — EXTERNAL FACTS REQUIRED`
+- **Pilot execution:** `NOT STARTED`
+- **Provider/customer calls for Task 5:** `0`
+- **Authorized Task-5 paid spend:** `$0`
+- **External decision-value evidence:** `NOT_STARTED`
+- **Customer validation:** `NOT_STARTED`
+- **Commercial validation:** `NOT_STARTED`
+- **Current open Task-5 preparation PR:** `#44` — OPEN / DRAFT / not an executed pilot
+- **Main branch governance:** unprotected at the latest verified GitHub metadata
+- **Next critical action:** obtain one real external collaborator case and freeze one legitimate concrete pilot instance before any included execution event.
 
-## Readiness dimensions
+No canonical **external pilot-acquisition package** is currently evidenced on main. Protocol documents and PR #44 must not be silently promoted into such a claim.
 
-| Dimension | Status | Planning estimate | Evidence level | Remaining work |
-| --- | --- | ---: | --- | --- |
-| Engineering core | ENGINEERING_VERIFIED | ~86% | PR #14 CI-verified; PR #15 independently local-validated; PR #17 current-head and post-merge self-hosted gates passed | Later cleanup/release work; external validation remains separate |
-| Evidence/economic correctness | ENGINEERING_VERIFIED | ~91% | Attempt provenance, canonical pricing, fail-closed persistence, reported-cost reconciliation; 6B-OR is one OpenRouter gateway micro-experiment and does not raise this estimate | Direct OpenAI billing-ledger and invoice comparison still unexecuted |
-| Statistics/change decision | ENGINEERING_VERIFIED | ~92% | Paired evidence + non-compensatory gate ran on 32 synthetic and 100 published-reference local pairs; both decisions `INCONCLUSIVE`; future SHIP now requires an explicit absolute candidate-quality floor | Sparse-binary/zero-variance cost CIs; tail research only if justified |
-| External-stack validation | IN_PROGRESS | ~64% | Local LiteLLM/Ollama traces plus one OpenRouter gateway billing micro-experiment (`VALIDATED_MISMATCH`); callback completeness and other-cloud behavior remain unvalidated | Direct OpenAI billing-ledger comparison remains separate; do not inflate from 6B-OR |
-| Product readiness / sellable MVP | IN_PROGRESS | ~70% | Product thesis + two replayable decision artifacts (both `INCONCLUSIVE`; synthetic then published-reference) | Customer workload; completeness contract; docs |
-| External validity | IN_PROGRESS | ~28% | First published-reference subset executed locally; one isolated OpenRouter paid gateway run classified `VALIDATED_MISMATCH`; not OpenAI ledger/invoice evidence | Direct OpenAI billing-ledger comparison + customer workload |
-| Commercial validation | NOT_STARTED | ~15% | No buyer/pilot evidence | Problem interviews and real pilot customer |
-| Overall validated-product path | IN_PROGRESS | ~72% | Planning estimate only; a second `INCONCLUSIVE` local experiment does not unlock economic or customer proof | External + commercial evidence dominate remaining uncertainty |
+## Active readiness model
 
-## Milestones
+The project no longer uses current-state percentage estimates. Earlier percentages were planning heuristics without a measurement methodology and are retained only in Git history.
 
-| Phase / milestone | Status | Progress | Evidence level | Relevant PR / commit | Remaining work / blockers | Next critical action |
-| --- | --- | ---: | --- | --- | --- | --- |
-| Provider-attempt evidence | ENGINEERING_VERIFIED | 100% | Internal engineering | merged before PR #8 | External billing validity not implied | Preserve invariant |
-| Provider-aware pricing provenance / single authority | ENGINEERING_VERIFIED | 100% | Internal engineering | merged before PR #8 | Invoice accuracy unvalidated | Provider-cost validation pilot |
-| Route cost provenance | ENGINEERING_VERIFIED | 100% | Internal engineering | PR #8 | None in current slice | Preserve provenance |
-| Estimate vs observed reconciliation | ENGINEERING_VERIFIED | 100% | Internal engineering | PR #9 + PR #14 | Real external-cost validation remains | Validate against real telemetry |
-| Segment-aware evidence | ENGINEERING_VERIFIED | 100% | Internal engineering | PR #10 | Customer/reference workload validation | Preserve segment fail-closed behavior |
-| Workload-paired statistics | ENGINEERING_VERIFIED | 100% | Internal engineering | PR #11 | Tail/non-inferiority extensions | Research only when needed |
-| Non-compensatory change gate | ENGINEERING_VERIFIED | 100% | Internal engineering | PR #12 | Larger-sample / non-synthetic validation | Preserve non-compensatory INCONCLUSIVE fail-closed |
-| Generic external-reported cost contract | ENGINEERING_VERIFIED | 100% | Internal engineering | PR #13 / `e36b86a4...` | External source validation | Real telemetry pilot |
-| LiteLLM StandardLoggingPayload ingestion | ENGINEERING_VERIFIED | 100% | Internal engineering only | PR #14 / `9336c827...` | No real telemetry/invoice evidence yet | Preserve adapter semantics during pilot |
-| Dev-toolchain Ruff reproducibility | ENGINEERING_VERIFIED | 100% | Independent macOS local validation; hosted CI unavailable before runner execution | PR #15 / `1803e61c...` | GitHub-hosted CI outage/entitlement issue is tracked separately | Preserve `ruff>=0.16.6,<1` floor |
-| GitHub-hosted CI execution | BLOCKED / SUPERSEDED | 0% | **FACT:** repository owner confirmed Actions quota exhaustion; runs #132/#133 failed before steps executed | issue #16; runs #132/#133 | Hosted execution is unavailable under the exhausted quota | Preserve historical failure evidence; use repository self-hosted CI |
-| Repository self-hosted CI execution | ENGINEERING_VERIFIED | 100% | **FACT:** PR #17 final-head run #142, merged-main run #143, and status-only main update run #144 passed on runner `inferenceledger-mac-m2` with matching labels; Checkout, Python 3.12 setup, isolated environment, install, Ruff, mypy, pytest, and cleanup executed | PR #17 / runs #142–#144; merged SHA `616d3c69...` | None for this infrastructure slice; keep the private repository-scoped runner boundary | Preserve the runner boundary and CI contract |
-| Real LiteLLM telemetry pilot | ENGINEERING_VERIFIED (local slice) | 100% | **FACT:** one genuine non-streaming LiteLLM `StandardLoggingPayload` from local Ollama was captured before transformation, reconstructed, and round-tripped through JSONL and SQLite; raw SHA-256 and sanitized source are recorded in the pilot report | PR #19 / merged `e7a6e0e...`; PR CI #148; main CI #149 | No retry/fallback chain arose; callback completeness, streaming, cloud billing, provider invoice equivalence, and commercial validity remain **INSUFFICIENT EVIDENCE / INCONCLUSIVE** | Preserve the boundary; collect only additional real evidence |
-| Provider billing-ledger validation | NOT_STARTED | 0% | **INSUFFICIENT EVIDENCE / INCONCLUSIVE** | Mission 6A protocol only; no provider calls | Requires dedicated OpenAI project, execution key, Admin key, funding, user spend ceiling, then Mission 6B | Do not treat the protocol as evidence |
-| Final invoice validation | NOT_STARTED | 0% | **INSUFFICIENT EVIDENCE / INCONCLUSIVE** | Distinct from Costs API / Cost export (layer E) | Requires an independently obtained invoice/statement (layer F) | Do not claim invoice equivalence from Costs API alone |
-| Real migration experiment | ENGINEERING_VERIFIED (local synthetic slice) | 100% | **FACT:** JSON-mode baseline vs candidate on `json-contract-synthetic-v1` (SHA-256 `04157fc5e5c084c25c7705c6f729b5697f3667ed2086d2291fdcb3762a039933`); 32/32 `workload_item_id` pairs; Change Gate `INCONCLUSIVE` (2 pass / 0 fail / 4 review / 6 inconclusive). Canonical report: `benchmarks/reports/local-json-mode-20260911/decision.md`. **INSUFFICIENT EVIDENCE:** declared `PRE_REGISTERED_BEFORE_EXECUTION` is self-declared; spec and results first entered Git together in `67825bb` after execution. Timeline placeholder `captured_at_utc=00:30Z` withdrawn in PR #22 | PR #21 / code `67825bb`; merge `dcb493f`; PR CI #152; main CI #153; provenance repair PR #22 / `d618041`; PR CI #155; main CI #156 | Not a customer or published-reference workload; local reported $0 is not invoice evidence; n=32 cannot SHIP 5% binary-harm bounds; historical pre-registration is not independently Git-proven | Preserve `INCONCLUSIVE`; do not start invoice validation from this result |
-| Published-reference experiment | ENGINEERING_VERIFIED (local IFStruct slice) | 100% | **FACT:** IFStruct v1.0 JSON-wrapper subset `ifstruct-v1.0-json-wrapper-n100` (SHA-256 `35648eb88ea2b07008113e913b406186f5c9399cff3cf88bf853600fed2f7192`); 100/100 pairs; Change Gate `INCONCLUSIVE` (6 pass / 0 fail / 0 review / 2 inconclusive). Spec commit `d14a2e1` at `2026-09-11T01:21:41Z` precedes earliest `startTime` `2026-09-11T01:22:32.043512Z`; pre-registration `GIT_PROVEN`. Structure pass 0/100 both arms. Canonical report: `benchmarks/reports/ifstruct-json-mode-20260911/decision.md`. **FACT:** relative accepted-outcome harm passed because there were zero baseline-good items. Historical decision remains `INCONCLUSIVE`; it is not relabeled `NO_GO`. | PR #23 / protocol `d14a2e1`; results `de14046`; merge `faa981b`; PR CI #158; main CI #159 | Not a customer or production workload; not official IFStruct leaderboard protocol; local $0 is not invoice evidence; 0/100 structure pass is a quality floor, not a SHIP | Preserve `INCONCLUSIVE`; do not start invoice, customer, or commercial validation from this result |
-| Absolute candidate-quality floor | ENGINEERING_VERIFIED | 100% | **FACT:** historical Change Gate had relative accepted-outcome harm protection and no absolute candidate-quality floor. **INFERENCE:** a future floorless policy could theoretically SHIP an unusable candidate if other checks passed. Mission 5.1 adds `minimum_candidate_accepted_outcome_rate` for future decisions. Missing floor fails closed as `INCONCLUSIVE`. Historical Mission 4/5 artifacts remain readable and unchanged. Historical Mission 5 remains `INCONCLUSIVE`. | PR #24 / code `03b533a`; merge `58918f0`; PR CI #161; main CI #162 | Not a new benchmark; no model rerun | Preserve historical `INCONCLUSIVE`; do not invent a Mission 5 retroactive threshold |
-| Mission 6A provider-billing protocol | ENGINEERING_VERIFIED (docs only) | 100% | **FACT:** protocol committed with $0 spend and zero provider calls. Selected first provider OpenAI. Readiness `READY_AFTER_USER_ACTION`. This is not billing-ledger or invoice evidence. | PR #25 / docs `f91d397`; merge `a6c898f`; PR CI #165; main CI #166 | Direct OpenAI 6B still requires isolated OpenAI project, execution key, Admin key, funding, and spend ceiling | Do not treat 6A or 6B-OR as OpenAI billing evidence |
-| OpenRouter gateway billing reconciliation | EXTERNALLY_EXECUTED / `VALIDATED_MISMATCH` | 100% of this isolated slice | **FACT:** Mission 6B-OR. Gateway `openrouter`, model `openai/gpt-4o-mini-2024-07-18`, 50/50 paid requests, retries 0, spend USD `0.00070845`. Classification remains `VALIDATED_MISMATCH`. Monetary R2–R5 exact Decimal MATCH. R1 is the historical token-field semantic MISMATCH (`prompt_tokens` vs generation `tokens_prompt` always 64; `native_tokens_prompt` agreed). Subsequent Mission 6C semantic clarification does not relabel history. Pre-execution `6a8522a` predates first paid request. **NOT** OpenAI billing, invoice, customer, or Change Gate SHIP evidence. | PR #26 / protocol `6a8522a`; results `d087111`; merge `959fb5a`; PR CI #168 then #169; main CI #170 | Post-hoc semantics recorded in Mission 6C; do not rewrite 6B-OR artifacts | Do not start another paid provider mission from this result |
-| OpenRouter evidence-semantics audit | ENGINEERING_VERIFIED (post-hoc, $0) | 100% of this isolated slice | **FACT:** Mission 6C. Zero provider calls. Historical 6B-OR remains `VALIDATED_MISMATCH`. Official OpenAPI: `native_tokens_prompt` is “Native prompt tokens as reported by provider”; `tokens_prompt` is only “Number of tokens in the prompt.” Future v2 treats undocumented `tokens_prompt` as `NOT_COMPARABLE`, not billed MISMATCH. Canonical note: `docs/12_OPENROUTER_EVIDENCE_SEMANTICS.md`. | PR #27 / code `ccddd68`; tracker `8019b33`; merge `7e414e4`; PR CI #173; main CI #174 | Not a new paid experiment; not OpenAI billing | Stop; do not start direct OpenAI 6B from this audit |
-| Commercial validation | NOT_STARTED | ~15% | **INSUFFICIENT EVIDENCE / INCONCLUSIVE** | — | No pilot customer/buyer evidence | Conduct buyer discovery after first real evidence artifact |
+Current evidence states are categorical:
 
-## Current blockers / uncertainty
+| Dimension | Current state | Meaning |
+| --- | --- | --- |
+| Pilot-critical engineering | `ENGINEERING_VERIFIED` | selected first-pilot path/contracts passed repository engineering checks |
+| External provider evidence | mixed historical evidence | includes local telemetry and Mission 6B-OR isolated external execution |
+| Comparative external decision-value evidence | `NOT_STARTED` | no real Task-5 instance executed |
+| Customer validation | `NOT_STARTED` | no real customer/collaborator decision result |
+| Commercial validation | `NOT_STARTED` | no buyer/commercial evidence |
+| Production guarantee | `NOT_CLAIMED` | engineering/CI cannot establish this |
 
-1. **GitHub-hosted CI:** **FACT — resolved/superseded:** the repository owner confirmed Actions quota exhaustion. Runs #132 and #133 failed before any workflow step executed. The repository-scoped self-hosted runner passed both the PR and merged-main gates; issue #16 is closed.
-2. **Real telemetry:** **FACT — local slice completed:** one audited LiteLLM payload, 64 synthetic JSON-mode completions, and 200 IFStruct published-reference completions were captured and imported. No genuine retry/fallback chain was observed.
-3. **External validity:** the local IFStruct JSON-wrapper experiment is published-reference, not customer or production traffic. It does not establish callback completeness, streaming behavior, cloud-provider reliability, or official IFStruct leaderboard comparability. Structure pass was 0/100 on `gemma3:270m`.
-4. **Billing-ledger and invoice validity:** Mission 6B-OR is OpenRouter **gateway** request/generation/key reconciliation, classified `VALIDATED_MISMATCH`. Mission 6C does not change that classification. It is not direct OpenAI billing-ledger validation and not final-invoice validation. Those remain **NOT_STARTED** and **INSUFFICIENT EVIDENCE / INCONCLUSIVE**. OpenRouter-reported upstream cost is not independent OpenAI billing.
-5. **Commercial validity:** no real buyer/pilot evidence; commercial readiness remains **INSUFFICIENT EVIDENCE / INCONCLUSIVE**.
-6. **Decision sufficiency:** **FACT:** both Change Gate runs are `INCONCLUSIVE`. Local reported-cost zero-variance suppresses cost CIs. Mission 5 binary-harm 0/100 exact 95% upper bound ≈ 0.0295 is within 5%, but accepted-outcome pass is a floor effect (both arms failed every IFStruct check) and is not a quality success. **FACT:** historical policy had no absolute candidate-quality floor. **INFERENCE:** relative harm alone must not authorize future SHIP. Mission 5.1 repairs that future path; it does not rewrite Mission 5 as `NO_GO`.
-7. **Historical pre-registration:** **INSUFFICIENT EVIDENCE** for Mission 4. **FACT:** Mission 5 pre-registration is `GIT_PROVEN`.
+## Tasks 1–4
+
+| Task | PR | Merge SHA | Current verified meaning | Boundary |
+| --- | --- | --- | --- | --- |
+| 1 | #28 | `887499e6c52276c847cc67b1439c25c953741a33` | `decision-evidence-completeness-v1` merged; post-merge CI #188 passed | representation completeness does not prove evidence strength |
+| 2 | #41 | `a1b44337c4f5a4ebdd621b0a2deb56e34ba2e43d` | `comparative-external-pilot-v1` frozen; post-merge CI #190 passed | protocol does not create external facts or validation |
+| 3 | #42 | `c0e6223e450c9a77d81579f25875a0dc375f1b39` | selected pilot path has authoritative run-evidence and migration-decision owners; post-merge CI #195 passed | generic repository-wide orchestration remains broader |
+| 4 | #43 | `3ca56334d5136c58853554e9cbcf078761ba7160` | pilot evidence contract hardened; post-merge CI #210 passed | exact/acquisition/manifest contracts are prospective pilot-path contracts, not universal legacy migration |
+
+Supported engineering statement:
+
+> Pilot-critical engineering for the first comparative external pilot path is complete and engineering-verified.
+
+Unsupported statement:
+
+> Engineering is complete.
+
+## Task 5
+
+PR #44 (`Gate Task 5 concrete pilot instance freeze`) is OPEN / DRAFT at head `39646b434a8f4dbe618b90a05effa0c0283703b2`. Its CI #211 passed, but it remains a preparation artifact only.
+
+It does **not** establish a real external owner, frozen real workload, consent, owner-approved requirements, calibrated external evaluator, real strong comparator, paid-spend authorization, pilot execution, or customer/commercial validation.
+
+A concrete Task-5 instance remains blocked until independently supplied facts satisfy the frozen protocol and contract.
+
+## Pilot-authoritative implementation truth
+
+The selected pilot path now includes:
+
+- `application.services.benchmarking.run_evidence_service.persist_benchmark_run()` as the selected run report/segment/persistence owner;
+- `application.services.benchmarking.migration_decision_service.decide_stored_change()` as the selected paired migration decision/report owner;
+- paired provider/model migration semantics keyed by workload identity;
+- durable provider attempts and fail-closed unknown-cost semantics;
+- exact decimal-string pilot monetary evidence with exact aggregation/equality rules;
+- pilot acquisition semantics split into measurement / collection / assignment;
+- evaluator, pairing, comparator-parity, study-output, and semantics-ablation contracts;
+- deterministic `pilot-evidence-manifest-v1`;
+- non-inference OpenAI-compatible health checks with SDK automatic retries disabled.
+
+Generic legacy surfaces still exist. `scripts/run_benchmark.py` and `benchmarking.harness.compare_reports()` remain legacy aggregate/reference paths and are not pilot-authoritative. Generic SQLite benchmark monetary fields still include float/`REAL` storage.
+
+## Current issue triage snapshot
+
+This table describes repository truth, not a mandate to implement every issue before Task 5.
+
+| Issue | Classification | Current evidence | Remaining gap |
+| --- | --- | --- | --- |
+| #29 stale status docs | `IMPLEMENTED_PENDING_ACCEPTANCE_CHECK` in this reconciliation branch | root/status surfaces are being synchronized with Tasks 1–4 | merge/accept this focused docs PR |
+| #30 package/CLI identity | `STILL_OPEN` | `pyproject.toml` still exposes `cost-optimized-inference` / `inference-smoke` | compatibility-conscious identity decision and migration |
+| #31 orchestration consolidation | `PARTIALLY_IMPLEMENTED` | PR #42 established one pilot-authoritative path; legacy `run_benchmark.py`/`compare_reports` remain | generic/reference-path consolidation if separately justified |
+| #32 dependency reproducibility | `STILL_OPEN` | CI still installs `.[dev]`; no checked-in lock/constraints file | frozen CI/dev dependency resolution + update procedure |
+| #33 main protection/runner trust | `STILL_OPEN` | CI permissions are conservative, but live `main` is unprotected | branch/ruleset governance + explicit trust-boundary documentation |
+| #34 customer-workload evidence contract | `NOT_APPLICABLE` to open-issue triage | already CLOSED/completed by protocol work | concrete external instance belongs to Task 5, not issue #34 |
+| #35 gateway-era module audit | `STILL_OPEN` | routing/batching/caching breadth remains | reachability/ownership classification; no feature expansion |
+| #36 post-change revalidation | `STILL_OPEN` | no implemented post-change drift/revalidation contract | narrow future lifecycle contract; not first-pilot critical |
+| #37 generic integrity manifest | `PARTIALLY_IMPLEMENTED` | deterministic pilot manifest exists and is tested | generic non-pilot decision-bundle scope remains unproven |
+| #38 generic execution-evidence semantics | `PARTIALLY_IMPLEMENTED` | pilot contract has separate measurement/collection/assignment axes | canonical semantics across non-pilot evidence surfaces remain |
+| #39 generic exact money | `PARTIALLY_IMPLEMENTED` | exact pilot surface exists; legacy benchmark SQLite still uses float/`REAL` | repository-wide authoritative monetary migration if justified |
+| #40 billable health checks | `IMPLEMENTED_PENDING_ACCEPTANCE_CHECK` | PR #43 uses model metadata, `max_retries=0`, and tests prohibit Chat Completions fallback | issue acceptance/closure decision only; no remaining pilot-path code gap found |
+
+## Historical evidence — immutable
+
+Historical outcomes are not regenerated or relabeled.
+
+| Mission | Historical outcome | Current interpretation |
+| --- | --- | --- |
+| 3 | `ENGINEERING_VERIFIED` local LiteLLM/Ollama telemetry | local slice only; no cloud billing/production claim |
+| 4 | `INCONCLUSIVE` | synthetic JSON-mode experiment; historical preregistration remains insufficient evidence |
+| 5 | `INCONCLUSIVE` | published-reference IFStruct slice; Git-proven preregistration; both arms unusable under structure check |
+| 5.1 | future-only absolute quality floor hardening | historical Missions 4/5 unchanged |
+| 6A | `ENGINEERING_VERIFIED` protocol/docs only | zero provider calls; no billing validation |
+| 6B-OR | `EXTERNALLY_EXECUTED / VALIDATED_MISMATCH` | R1 historical token-field mismatch; monetary R2–R5 exact match in isolated OpenRouter slice |
+| 6C | `ENGINEERING_VERIFIED / POST-HOC` | semantic clarification only; 6B-OR is not relabeled |
+
+Mission 6B-OR does not establish direct OpenAI billing truth, final invoice truth, production economics, customer value, or comparative decision-value superiority.
+
+## Current blockers and uncertainty
+
+### Task-5 execution blocker
+
+The primary blocker is **external facts**, not missing pilot-critical engineering.
+
+Before execution, a real instance still needs:
+
+- real external accountable collaborator and migration decision owner;
+- genuine migration decision;
+- externally owned/approved workload with selection procedure, hash, version, cardinality, and critical segments;
+- consent and privacy/retention rules;
+- baseline/candidate systems;
+- predeclared quality, reliability, latency, economic, and critical-segment requirements;
+- calibrated evaluator with known-good/known-bad controls;
+- strong conventional comparator and materially equivalent evidence access;
+- acquisition/assignment semantics and retry/fallback evidence plan;
+- explicit paid-spend ceiling if paid execution is required.
+
+These values must not be fabricated from repository defaults.
+
+### Separate repository debt
+
+Issues #30–#39 contain real generic/governance/maintainability work. They do not automatically become first-pilot blockers. Each must be justified against a concrete claim or external case before implementation.
 
 ## Product boundary guardrail
 
-InferenceLedger remains an evidence system for deciding whether an inference change is financially, statistically, and operationally safe. The internal router/executor is reference substrate, not the commercial moat. Do not prioritize generic gateway/dashboard/platform feature creep before external evidence → real migration → trustworthy decision → buyer value is proven.
+InferenceLedger is not primarily a generic inference gateway, generic router, generic evaluation platform, dashboard, universal billing platform, or provider leaderboard.
+
+Decision Evidence Graph concepts remain derived representations, not the product thesis.
+
+The strategic objective is to test incremental decision value against a strong conventional workflow, not to expand infrastructure by default.

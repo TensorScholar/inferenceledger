@@ -1,84 +1,122 @@
 # Project Status
 
-Status date: 2026-09-03
+Status date: 2026-09-19
 
 ## Current state
 
-InferenceLedger has completed a new GitHub forensic and market truth reset.
+InferenceLedger is in the **external decision-value validation phase**, not a broad feature-build phase.
 
-The previous active thesis — an SLO-aware LLM gateway and benchmark lab — is no longer the
-canonical product direction. Current market evidence shows that generic routing, gateway
-abstraction, retries/fallbacks, cost observability, model experiments, and CI regression gates are
-already materially covered by existing platforms.
+Strategic thesis:
 
-The current product hypothesis is **vendor-neutral inference migration assurance**: reproducible
-economic and SLO evidence for changes to model/provider/execution policy, complementary to existing
-gateways, routers, observability systems, evaluation platforms, and FinOps systems.
+> **NARROWED — bounded inference-change assurance**
 
-This hypothesis is not customer validated.
+Current research question:
 
-## Proven on GitHub
+> Does explicit inference-specific evidence semantics improve consequential migration decisions versus a strong conventional workflow at acceptable decision coverage, effort, abstention, and delay?
 
-- `src/inference_engine` is the only full source tree on current `main`; the top-level
-  `inference_engine/__init__.py` is a small development import shim, not a duplicate
-  implementation tree.
-- GitHub CI exists and the audited `main` commit `e3eadc34a84d334bcd99132468e892344f8092dd`
-  had a successful CI run.
-- Historical July 2026 benchmark artifacts exist for a five-request deterministic JSON-contract
-  workload and record zero provider retries in the compared runs.
+The current code-bearing main anchor before this documentation reconciliation is `3ca56334d5136c58853554e9cbcf078761ba7160`, the merge commit for PR #43. CI #210 passed on that exact SHA.
 
-## Current P0 correctness gaps
+## Tasks 1–4
 
-Before the repository can support the new thesis, these are release-blocking evidence defects:
+Pilot-critical engineering for the first comparative external pilot path is **COMPLETE / ENGINEERING_VERIFIED**.
 
-1. provider retries/fallbacks are represented as counts on a request trace rather than durable
-   attempt records;
-2. failed request traces currently encode zero usage and zero cost;
-3. benchmark aggregate cost is calculated from successful traces only;
-4. pricing is keyed by model plus a global table version and lacks provider/SKU/effective-period
-   provenance sufficient for reproducible cross-provider migration claims.
+| Task | PR | Verified meaning | Scope boundary |
+| --- | --- | --- | --- |
+| 1 | #28 | `decision-evidence-completeness-v1` fail-closed representation contract | completeness is not evidence strength or external validation |
+| 2 | #41 | `comparative-external-pilot-v1` prospectively freezes the comparative methodology | protocol does not create a collaborator, workload, or validation result |
+| 3 | #42 | one selected execution/import → stored evidence → paired decision/report path is authoritative | generic repository-wide orchestration remains broader than this path |
+| 4 | #43 | pilot-specific exact monetary surface, acquisition semantics, attempt visibility, evaluator/comparator/output contracts, integrity manifest, and non-inference health checks | legacy/generic repository surfaces are not all migrated to these pilot contracts |
 
-Unknown or potentially billable execution cost must not be represented as zero.
+This does **not** mean all engineering or architectural debt is complete.
 
-## Current P1 product/architecture gaps
+## Task 5
 
-- distribution/product/CLI identity remains inconsistent (`InferenceLedger` repository versus
-  `cost-optimized-inference`, `inference_engine`, and `inference-smoke`);
-- benchmark comparison currently requires baseline and candidate to use the same provider;
-- workload tags are not used for segment-level comparison;
-- evidence classes such as observed execution, controlled replay, shadow execution, and estimated
-  counterfactual are not encoded;
-- `scripts/run_benchmark.py` owns too much orchestration directly;
-- gateway-era routing/batching/caching/fallback abstractions require use/deletion audit.
+Current phase: **Task 5 — Comparative External Decision-Value Pilot**.
 
-## Historical evidence classification
+- Task-5 preparation: **STARTED**
+- concrete pilot instance: **NOT FROZEN**
+- execution readiness: **BLOCKED — EXTERNAL FACTS REQUIRED**
+- pilot execution: **NOT STARTED**
+- provider/customer calls for Task 5: **0**
+- authorized Task-5 paid spend: **$0**
+- external decision-value evidence: **NOT_STARTED**
+- customer validation: **NOT_STARTED**
+- commercial validation: **NOT_STARTED**
 
-The July 2026 smoke benchmark is retained as **PROSPECTIVELY OBSERVED engineering evidence for a
-narrow reference benchmark run**, not as commercial validation.
+PR #44 is OPEN / DRAFT and is only a fail-closed pilot-instance preparation gate. It is not evidence of an executed pilot, a customer, external decision value, or increased readiness.
 
-Its cost field is a calculation from provider-reported usage and the repository pricing table. It
-is not provider invoice/billing proof. The sample is five requests, quality is deterministic
-contract validation, and the runs contained zero recorded retries.
+The primary Task-5 blocker is not a missing pilot-critical subsystem. It is the absence of a real external instance with independently supplied owner/workload/requirements/evaluator/comparator and consent facts.
 
-It does not validate production scale, generalized savings, cross-provider migration, retry/fallback
-economics, or customer demand.
+No canonical external pilot-acquisition package is currently evidenced on main.
+
+## Current engineering truth
+
+Implemented and verified on the selected pilot-authoritative path:
+
+- durable provider-attempt chains and fail-closed unknown-cost semantics;
+- provider/pricing provenance;
+- workload-paired statistics and critical-segment evidence;
+- non-compensatory Change Gate behavior;
+- decision-evidence completeness;
+- one authoritative pilot decision path;
+- prospective exact decimal-string monetary evidence;
+- separate measurement / collection / assignment semantics;
+- deterministic pilot evidence manifest;
+- evaluator/population/pairing/comparator-parity/study-output contracts;
+- non-inference OpenAI-compatible health checks.
+
+Still unresolved at generic repository scope:
+
+- distribution/CLI identity (#30);
+- broad benchmark/reference-executor orchestration consolidation (#31);
+- dependency lock/constraints reproducibility (#32);
+- branch protection/ruleset and runner trust governance (#33);
+- gateway-era module ownership audit (#35);
+- post-change revalidation/drift contract (#36);
+- generic non-pilot decision-bundle manifest scope (#37);
+- generic execution-evidence semantics beyond the pilot contract (#38);
+- repository-wide exact-money migration away from legacy float/SQLite `REAL` paths (#39).
+
+These are not current blockers to **freezing** a real Task-5 instance unless the selected external case specifically depends on one of them.
+
+## Historical evidence boundary
+
+Historical outcomes are immutable.
+
+- Mission 4: `INCONCLUSIVE`.
+- Mission 5: `INCONCLUSIVE`.
+- Mission 6B-OR: `VALIDATED_MISMATCH` and externally executed on its isolated OpenRouter slice.
+- Mission 6C: post-hoc semantic clarification only; no historical relabel.
+
+Mission 6B-OR is not direct OpenAI billing-ledger truth, final-invoice truth, production economics, customer validation, or comparative decision-value validation.
+
+## CI and governance
+
+Current CI uses `runs-on: [self-hosted, macOS, ARM64]`, with job name `lint-type-test`, Python 3.12, an isolated `.venv`, Ruff, mypy, and pytest.
+
+The workflow keeps `contents: read` and checkout `persist-credentials: false`.
+
+Current GitHub metadata still reports `main` as **unprotected**. Therefore issue #33 remains open regardless of successful CI runs.
+
+Dependency installation still uses `pip install -e ".[dev]"` against broad package ranges and no checked-in lock/constraints file is present. Therefore issue #32 remains open.
+
+## Status semantics
+
+- `ENGINEERING_VERIFIED` is not `EXTERNALLY_VALIDATED`.
+- `EXTERNALLY_EXECUTED` is not `PILOT_VALIDATED`.
+- `PILOT_VALIDATED` is not `COMMERCIALLY_VALIDATED`.
+- None of the above is a production guarantee.
+
+Current readiness percentages have been retired from active status because the repository has no measurement methodology that makes such percentages decision-grade. Older percentages remain historical planning estimates in Git history only.
 
 ## Canonical source of truth
 
-Read in this order:
+Use the following precedence for current interpretation:
 
-1. [Strategy Brief](./docs/00_STRATEGY_BRIEF.md)
-2. [Market and Product Decision](./docs/05_MARKET_AND_PRODUCT_DECISION_2026-09.md)
-3. [Canonical Project Map](./docs/06_CANONICAL_PROJECT_MAP.md)
-4. [Documentation Index](./docs/README.md)
+1. live GitHub/code/tests and merged PR state;
+2. immutable experiment artifacts for historical experiment facts;
+3. frozen protocol/contracts;
+4. `docs/PROGRESS_TRACKER.md` for current project-management state;
+5. older planning/status documents only when explicitly historical.
 
-Older gateway-oriented architecture/roadmap documents remain useful implementation references only
-where they do not conflict with these documents.
-
-## Next engineering bottleneck
-
-Implement the minimum durable execution-attempt and cost-evidence model needed to stop treating
-failed or retried execution economics as request-level zero-cost metadata.
-
-Do not add routing features, providers, dashboards, or infrastructure before this evidence boundary
-is correct.
+The next strategic objective is one real comparative external pilot instance, not a broad feature sprint.
