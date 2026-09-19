@@ -1,133 +1,133 @@
 # InferenceLedger
 
-InferenceLedger is an engineering project for **vendor-neutral inference migration assurance**.
+InferenceLedger is a research-oriented engineering project for **bounded inference-change assurance**.
 
-Its target question is not "which model is cheapest?" and it is not intended to become another
-generic LLM gateway.
+Its primary question is not "which model is cheapest?" and it is not intended to become another generic inference gateway, router, evaluation platform, dashboard, provider leaderboard, or universal billing system.
 
 Instead:
 
-> Before an AI platform team changes a model, provider, routing policy, fallback chain, pricing
-> assumption, or execution mode, can it produce reproducible evidence that the change is
-> economically and operationally acceptable for its workload?
+> Does a specific model, provider, or execution-policy change satisfy predeclared quality, reliability, latency, and economic requirements for a defined workload and accounting basis, and can the supporting evidence and remaining uncertainty be reconstructed?
 
-## Strategic status
+## Current strategic status
 
-The previous product thesis was an SLO-aware LLM gateway and benchmark lab. Current market review
-found that routing, retries/fallbacks, spend controls, observability, canary rollout, experiments,
-and generic regression gates are already well served by gateways, cloud routers, and evaluation
-platforms.
+The strategic thesis is **NARROWED — bounded inference-change assurance**.
 
-The repository is therefore being consolidated around a narrower wedge:
+The current research question is:
 
-**controlled migration evidence + execution-attempt economics + pricing provenance + workload SLO
-constraints + post-change revalidation.**
+> Does explicit inference-specific evidence semantics improve consequential migration decisions versus a strong conventional workflow at acceptable decision coverage, effort, abstention, and delay?
 
-This direction is **not yet customer validated** and should not be described as commercially proven.
+The comparator is intentionally allowed to be competent: evaluation + telemetry + accounting + manual review with materially equivalent evidence access.
+
+This thesis is **not externally validated, customer validated, commercially validated, or production guaranteed**.
 
 See:
 
 - [Strategy Brief](./docs/00_STRATEGY_BRIEF.md)
 - [Market and Product Decision](./docs/05_MARKET_AND_PRODUCT_DECISION_2026-09.md)
 - [Canonical Project Map](./docs/06_CANONICAL_PROJECT_MAP.md)
+- [Decision Evidence Completeness Contract](./docs/13_DECISION_EVIDENCE_COMPLETENESS.md)
+- [Comparative External Pilot Protocol](./docs/14_COMPARATIVE_EXTERNAL_PILOT_PROTOCOL.md)
+- [Authoritative Pilot Decision Path](./docs/16_AUTHORITATIVE_PILOT_DECISION_PATH.md)
+- [Pilot Evidence Contract](./docs/17_PILOT_EVIDENCE_CONTRACT.md)
+- [Progress Tracker](./docs/PROGRESS_TRACKER.md)
 
-## What should remain from the existing system
+## Current engineering status
 
-The current OpenAI-compatible execution path, routing code, benchmark harness, deterministic evals,
-SQLite/JSON evidence, and pricing code are useful only where they support the new evidence model.
+**Pilot-critical engineering for the first comparative external pilot path is complete and ENGINEERING_VERIFIED.**
 
-The gateway can remain as a **reference executor** for controlled replay and smoke tests. It is no
-longer the product boundary.
+That statement is deliberately narrower than "engineering is complete."
 
-## Required evidence boundary
+| Task | PR | Current meaning |
+| --- | --- | --- |
+| Task 1 | #28 | fail-closed decision-evidence completeness contract |
+| Task 2 | #41 | frozen comparative external pilot protocol v1 |
+| Task 3 | #42 | one authoritative pilot execution/import → compare → report path |
+| Task 4 | #43 | pilot-specific exact money, acquisition semantics, attempt visibility, evidence manifest, evaluator/comparator contracts, and non-inference health checks |
 
-A defensible migration artifact must be able to distinguish:
+The latest code-bearing main anchor before this repository-truth synchronization PR is `3ca56334d5136c58853554e9cbcf078761ba7160` (PR #43 merge). Main CI #210 passed on that exact SHA.
 
-- observed execution;
-- controlled replay;
-- shadow execution;
-- estimated counterfactual;
-- provider-reported charge;
-- calculated cost from observed usage and an identified price record;
-- estimated cost;
-- unknown or partial billing evidence.
+The selected pilot path now has:
 
-Unknown cost must never be silently converted to zero.
+- durable provider-attempt evidence with explicit unknown-cost behavior;
+- provider/pricing provenance needed by the selected evidence path;
+- workload identity, pairing, segment evidence, and non-compensatory Change Gate semantics;
+- a single pilot-authoritative run-persistence and migration-decision owner;
+- prospective exact decimal-string monetary evidence for the pilot path;
+- separate measurement / collection / assignment semantics for pilot evidence;
+- deterministic `pilot-evidence-manifest-v1`;
+- evaluator, pairing, comparator-parity, study-output, and semantics-ablation contracts;
+- OpenAI-compatible health checks that use non-inference model metadata rather than Chat Completions.
 
-The target execution model is request/execution -> individual provider attempts -> outcome, so
-retry and fallback economics can be reconstructed rather than represented only by counters.
+These capabilities do **not** imply generic repository-wide completion. In particular, generic orchestration consolidation, dependency locking, branch governance, gateway-era ownership cleanup, post-change revalidation, a generic non-pilot manifest/evidence-mode contract, and a repository-wide migration away from legacy float/SQLite `REAL` monetary fields remain separate backlog items.
 
-## Current implementation baseline
+## Current phase — Task 5
 
-The repository currently has:
+Current phase: **Task 5 — Comparative External Decision-Value Pilot**.
 
-- an OpenAI-compatible provider adapter with bounded retry and normalized provider errors;
-- a FastAPI `/v1/inference` reference path;
-- deterministic `single_model`, `rule_based`, and policy routing used by the benchmark harness;
-- JSONL request/route logs and a SQLite benchmark ledger;
-- deterministic workload-declared quality checks;
-- JSON/Markdown benchmark exports;
-- pricing-based cost calculation from provider usage metadata;
-- `ruff`, `mypy`, and `pytest` CI.
+| Surface | Status |
+| --- | --- |
+| Task-5 preparation | STARTED |
+| Concrete pilot instance | NOT FROZEN |
+| Execution readiness | BLOCKED — EXTERNAL FACTS REQUIRED |
+| Pilot execution | NOT STARTED |
+| Provider/customer calls for Task 5 | 0 |
+| Authorized Task-5 paid spend | $0 |
+| External decision-value evidence | NOT_STARTED |
+| Customer validation | NOT_STARTED |
+| Commercial validation | NOT_STARTED |
 
-These are engineering assets, not proof that the migration-assurance product is complete.
+PR #44, **Gate Task 5 concrete pilot instance freeze**, is currently OPEN / DRAFT. It is a Task-5 preparation artifact only. It is not an executed pilot, customer evidence, external decision-value evidence, or readiness proof.
 
-## Current P0 correctness gaps
+A real pilot still requires independently supplied external facts: an accountable collaborator and decision owner, a genuine migration decision, approved workload and selection procedure, consent and retention rules, baseline/candidate definitions, predeclared requirements and critical segments, a calibrated evaluator with known-good/known-bad controls, a strong conventional comparator with materially equivalent evidence access, acquisition/assignment semantics, a retry/fallback evidence plan, and explicit paid-spend authorization if paid execution is required.
 
-The present ledger is still request-centric:
+No canonical **external pilot-acquisition package** is currently evidenced on main. The frozen protocol and PR #44 gate must not be silently relabeled as a separate acquisition package.
 
-- retry/fallback attempts are not durable first-class records;
-- failed request traces currently encode zero usage/cost;
-- aggregate benchmark cost is calculated from successful traces only;
-- pricing is model-keyed rather than provider/SKU/effective-period/provenance aware;
-- cross-provider benchmark comparison is currently rejected;
-- workload tags are not yet used for segment-level regression analysis.
+## Evidence boundary
 
-Until these are corrected, the repository must not claim complete failure economics or billing-grade
-migration savings.
+InferenceLedger uses explicit evidence levels. They must not be collapsed:
 
-## Historical engineering evidence
+- **ENGINEERING_VERIFIED** — code/contracts/tests passed the stated engineering environment.
+- **EXTERNALLY_EXECUTED** — a real external system/provider participated; the target claim may still be unsupported.
+- **EXTERNALLY_VALIDATED** — a predeclared external claim was tested and supported within scope.
+- **PILOT_VALIDATED** — a real external decision owner/workload plus preregistered comparative use produced decision/effort evidence.
+- **COMMERCIALLY_VALIDATED** — genuine buyer/commercial evidence.
+- **PRODUCTION_GUARANTEED** — not claimed by this repository.
 
-The committed July 2026 smoke artifacts are retained as narrow historical evidence for the old
-reference benchmark path. They used five deterministic JSON-contract tasks and one
-OpenAI-compatible endpoint.
+Prototype capability ≠ validated behavior ≠ production guarantee.
 
-The baseline-vs-policy artifact observed 5/5 successful requests in each run, 100% deterministic
-validator pass rate, and lower **calculated cost from provider-reported usage plus the repository
-pricing table** for the candidate run. There were zero recorded provider retries in those runs.
+## Historical evidence
 
-That artifact does **not** validate:
+Historical experiment outcomes are immutable.
 
-- broad semantic quality;
-- production behavior;
-- cross-provider migration;
-- retry/fallback economics;
-- the new commercial product thesis.
+- Mission 4 remains `INCONCLUSIVE`.
+- Mission 5 remains `INCONCLUSIVE`.
+- Mission 6B-OR remains **EXTERNALLY_EXECUTED / VALIDATED_MISMATCH**.
+- Mission 6C is a post-hoc engineering clarification and does not relabel Mission 6B-OR.
 
-## Development baseline
+Mission 6B-OR's monetary R2–R5 surfaces matched exactly within its frozen experiment, while its historical R1 token-field comparison mismatched. That result is not direct OpenAI billing-ledger validation, final-invoice validation, customer validation, or a Change Gate approval.
 
-```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -e ".[dev,providers]"
-make check
-```
+Historical artifacts are not regenerated to fit newer semantics.
 
-Live reference-provider calls additionally require locally configured provider credentials. Secrets
-must not be committed.
+## Development and CI
 
-## Near-term engineering order
+The repository CI workflow runs on the repository-scoped self-hosted runner using `[self-hosted, macOS, ARM64]`.
 
-1. Introduce first-class attempt-chain evidence and explicit unknown/partial cost semantics.
-2. Make pricing records provider-aware, effective-dated, and provenance-bearing.
-3. Consolidate benchmark orchestration behind one application path.
-4. Support cross-provider and segment-aware migration comparison.
-5. Define minimal economic/SLO release criteria.
-6. Execute one frozen real migration pilot.
-7. Integrate with one existing execution stack rather than adding more gateway features.
+The CI job is `lint-type-test` and runs Ruff, mypy, and pytest.
 
-Broad provider support, dashboard work, Kubernetes, and generic evaluation expansion are deferred.
+The workflow retains `permissions: contents: read` and `actions/checkout` with `persist-credentials: false`.
 
-## Evidence policy
+Passing CI is engineering evidence only. It is not external/customer/commercial validation.
 
-Never fabricate or imply production/customer validation. Use explicit evidence classes and scope
-claims to what was actually executed and preserved.
+## Current non-pilot repository debt
+
+The first external pilot is blocked by external facts, not by a missing pilot-critical subsystem. Separate repository debt remains tracked in issues #29–#40, including:
+
+- package/CLI identity (#30);
+- generic orchestration consolidation beyond the selected pilot path (#31);
+- dependency lock/constraints reproducibility (#32);
+- main protection and self-hosted-runner governance (#33);
+- gateway-era ownership cleanup (#35);
+- post-change revalidation (#36);
+- generic non-pilot manifest/evidence-mode/monetary migration scope (#37–#39).
+
+Do not add infrastructure merely because it is technically interesting. The immediate strategic objective is to determine whether InferenceLedger creates measurable incremental decision value on a real external inference migration.
