@@ -1,9 +1,8 @@
 # InferenceLedger Documentation
 
-InferenceLedger is being consolidated around **vendor-neutral inference migration assurance**:
-reproducible economic and SLO evidence for model/provider/execution-policy changes.
+InferenceLedger is a **bounded inference-change assurance** system. It asks whether a specific model, provider, or execution-policy change satisfies predeclared quality, reliability, latency, and economic requirements for a defined workload, and whether the evidence and remaining uncertainty can be reconstructed.
 
-The existing gateway is reference infrastructure, not the product thesis.
+The existing gateway is reference infrastructure, not the product thesis. Current status lives in the repository [README](../README.md), [Canonical Project Map](./06_CANONICAL_PROJECT_MAP.md), and [Progress Tracker](./PROGRESS_TRACKER.md).
 
 ## Canonical documents
 
@@ -11,14 +10,14 @@ The existing gateway is reference infrastructure, not the product thesis.
 - [05 Market and Product Decision — September 2026](./05_MARKET_AND_PRODUCT_DECISION_2026-09.md): current market challenge, competitor/substitute analysis, selected wedge, and ranked findings.
 - [06 Canonical Project Map](./06_CANONICAL_PROJECT_MAP.md): repository identity, source ownership, legacy/reconciliation state, cleanup classification, and target dependency direction.
 
-## Engineering documents under migration
+## Historical engineering documents
 
-These documents contain useful implementation detail from the former gateway-first thesis, but
-must not override the canonical product decision above:
+These documents preserve implementation detail from the former gateway-first thesis.
+They are superseded and must not override the canonical product decision above:
 
-- [01 Target Architecture](./01_TARGET_ARCHITECTURE.md): existing gateway/reference-executor architecture; to be revised as economic evidence ownership is implemented.
-- [02 Implementation Roadmap](./02_IMPLEMENTATION_ROADMAP.md): legacy gateway roadmap; superseded where it conflicts with `00`, `05`, or `06`.
-- [03 Benchmark And Eval Plan](./03_BENCHMARK_AND_EVAL_PLAN.md): useful benchmark/eval mechanics; must evolve to migration evidence and segment/SLO semantics.
+- [01 Target Architecture](./01_TARGET_ARCHITECTURE.md): historical gateway/reference-executor architecture. Do not implement from it.
+- [02 Implementation Roadmap](./02_IMPLEMENTATION_ROADMAP.md): historical gateway roadmap. Superseded by the current canonical documents.
+- [03 Benchmark And Eval Plan](./03_BENCHMARK_AND_EVAL_PLAN.md): historical benchmark and evaluation mechanics. Superseded where it conflicts with the current evidence model.
 - [04 Codex Quality System](./04_CODEX_QUALITY_SYSTEM.md): engineering workflow guidance.
 
 ## Evidence principle

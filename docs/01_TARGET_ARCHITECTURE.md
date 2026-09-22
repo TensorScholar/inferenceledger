@@ -1,5 +1,7 @@
 # Target Architecture
 
+> **SUPERSEDED / HISTORICAL.** This document preserves the former gateway-era architecture. It is not the current product thesis and must not be implemented as current scope. Current canonical documents: [README](../README.md), [Canonical Project Map](./06_CANONICAL_PROJECT_MAP.md), and [Progress Tracker](./PROGRESS_TRACKER.md).
+
 ## Architectural Rule
 
 The architecture should be boring at the edges and sharp in the middle.

@@ -1,5 +1,7 @@
 # Implementation Roadmap
 
+> **SUPERSEDED / HISTORICAL.** This document preserves the former gateway-era roadmap. It is not the current product thesis and must not be implemented as current scope. Current canonical documents: [README](../README.md), [Canonical Project Map](./06_CANONICAL_PROJECT_MAP.md), and [Progress Tracker](./PROGRESS_TRACKER.md).
+
 ## Phase 0: Repo Repair And Truth Reset
 
 Goal: make the repository honest and runnable.

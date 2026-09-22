@@ -2,7 +2,7 @@
 
 ## Project Direction
 
-This repository should become an honest, reproducible LLM inference gateway and benchmark lab. The core value is not broad platform surface area. The core value is proving real cost, latency, and quality tradeoffs for LLM routing decisions.
+InferenceLedger is a bounded inference-change assurance project. It asks whether a specific model, provider, or execution-policy change satisfies predeclared quality, reliability, latency, and economic requirements for a defined workload, and whether the evidence and remaining uncertainty can be reconstructed. It is not an inference gateway, router, evaluation platform, or billing system. Routing and execution code that remains in the repository is reference infrastructure for collecting evidence, not the product boundary.
 
 ## Non-Negotiable Engineering Rules
 

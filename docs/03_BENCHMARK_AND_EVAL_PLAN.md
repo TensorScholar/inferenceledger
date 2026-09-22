@@ -1,5 +1,7 @@
 # Benchmark And Eval Plan
 
+> **SUPERSEDED / HISTORICAL.** This document preserves the former gateway-era benchmark plan. It is not the current product thesis and must not be implemented as current scope. Current canonical documents: [README](../README.md), [Canonical Project Map](./06_CANONICAL_PROJECT_MAP.md), and [Progress Tracker](./PROGRESS_TRACKER.md).
+
 ## Purpose
 
 The benchmark system is the credibility engine of the project. Without it, routing and cost optimization are just claims.

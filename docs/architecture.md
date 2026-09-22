@@ -1,8 +1,13 @@
 # Architecture
 
-The old architecture placeholder has been replaced by the detailed target architecture:
+**SUPERSEDED / HISTORICAL.** This file is not a current architecture specification.
 
-- [Target Architecture](./01_TARGET_ARCHITECTURE.md)
+The previous wording described InferenceLedger as an SLO-aware LLM inference gateway and benchmark lab. That thesis is withdrawn.
 
-This project is intentionally scoped as a small SLO-aware LLM inference gateway and benchmark lab, not a broad production platform.
+Current canonical documents:
 
+- [README](../README.md)
+- [Canonical Project Map](./06_CANONICAL_PROJECT_MAP.md)
+- [Progress Tracker](./PROGRESS_TRACKER.md)
+
+`docs/01_TARGET_ARCHITECTURE.md` is a preserved gateway-era document. Do not implement from it.
