@@ -1,5 +1,7 @@
 # Target Architecture
 
+> **Superseded architecture.** Historical gateway-era material retained for context. It is not the current product boundary. Current identity: evidence-driven inference-change assurance. Current pilot path: Freeze → Capture → Ledger → Verify → Decide. See [README](../README.md), [Canonical Project Map](./06_CANONICAL_PROJECT_MAP.md), and [16 Authoritative Pilot Decision Path](./16_AUTHORITATIVE_PILOT_DECISION_PATH.md).
+
 ## Architectural Rule
 
 The architecture should be boring at the edges and sharp in the middle.

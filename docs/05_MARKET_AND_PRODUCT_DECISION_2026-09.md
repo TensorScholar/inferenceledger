@@ -1,5 +1,7 @@
 # Market Challenge and Product Decision — September 2026
 
+> **Historical context.** This September 2026 market decision is retained. It is not the current product identity. Current identity: evidence-driven inference-change assurance (bounded inference-change assurance). Current pilot path: Freeze → Capture → Ledger → Verify → Decide. Task-5 preparation is STARTED; the pilot is NOT FROZEN; execution is NOT STARTED; external validation is NOT ESTABLISHED; calls are 0; authorized spend is $0. See the repository [README](../README.md), [Canonical Project Map](./06_CANONICAL_PROJECT_MAP.md), and [16 Authoritative Pilot Decision Path](./16_AUTHORITATIVE_PILOT_DECISION_PATH.md).
+
 ## Decision
 
 InferenceLedger should **not** remain a generic LLM gateway or model router.
@@ -121,19 +123,21 @@ Unknown cost is **not zero cost**.
 
 ## Current repository contradiction
 
-The current codebase does not yet support this thesis safely:
+**Historical audit findings.** The heading is unchanged so existing references still find this section. The list is the September 2026 repository audit. It is not the current product identity, not a live defect register, and not the current Task-5 blocker list. Current disposition is in [06 Canonical Project Map](./06_CANONICAL_PROJECT_MAP.md). Pilot-critical items on the selected path were later engineering-verified for that path. Remaining generic debt is non-blocking context for the first external pilot.
 
-- `RequestTrace` is request-level and records retry counts rather than individual attempts.
-- failed executions are currently created with zero tokens and zero cost.
-- the benchmark report sums cost from successful traces only.
-- pricing is keyed only by model and a global table version; it lacks provider/SKU/effective-period
+At the time of this decision, the codebase did not yet support this thesis safely:
+
+- `RequestTrace` was request-level and recorded retry counts rather than individual attempts.
+- failed executions were created with zero tokens and zero cost.
+- the benchmark report summed cost from successful traces only.
+- pricing was keyed only by model and a global table version; it lacked provider/SKU/effective-period
   provenance sufficient for cross-provider historical reconstruction.
-- benchmark comparison currently rejects different providers, which prevents the proposed
+- benchmark comparison rejected different providers, which prevented the proposed
   provider-migration use case.
-- workload tags are loaded but not used for segment-level comparison.
-- the public product identity remains gateway-first.
+- workload tags were loaded but not used for segment-level comparison.
+- the public product identity was gateway-first.
 
-These are product-correctness defects for the new direction, not cosmetic refactors.
+These were recorded as product-correctness defects for the direction chosen in this document, not as cosmetic notes. They remain in the record. They do not redefine the product as a gateway, router, or benchmark framework.
 
 ## Commercial thesis
 
@@ -224,22 +228,24 @@ extrapolation basis.
 
 ## Ranked findings
 
-### P0 — correctness / false-evidence risk
+**Historical audit findings, retained.** The priorities below are the September 2026 ranking. The findings are not removed. They are not a current implementation mandate and not the current product boundary. On the selected pilot path, the pilot-critical items were later addressed and recorded as engineering-verified for that path. What remains is separate repository debt and is non-blocking context for the first external pilot. See [06 Canonical Project Map](./06_CANONICAL_PROJECT_MAP.md).
 
-1. Request-level cost accounting cannot reconstruct retries/fallbacks or ambiguous failed-attempt
-   billing; failed traces currently encode zero cost.
-2. The benchmark summary excludes failed traces from cost totals, so failure-heavy policies can
+### P0 — historical correctness / false-evidence risk
+
+1. Request-level cost accounting could not reconstruct retries/fallbacks or ambiguous failed-attempt
+   billing; failed traces encoded zero cost.
+2. The benchmark summary excluded failed traces from cost totals, so failure-heavy policies could
    appear artificially cheap.
-3. Pricing identity/provenance is insufficient for reproducible cross-provider historical cost.
+3. Pricing identity/provenance was insufficient for reproducible cross-provider historical cost.
 
-### P1 — blocks differentiated product
+### P1 — historical: recorded as blocking the differentiated product at that audit
 
-1. Product documentation and architecture are still gateway/router-first.
-2. Benchmark comparison requires the same provider and therefore cannot evaluate provider
+1. Product documentation and architecture were still gateway/router-first.
+2. Benchmark comparison required the same provider and therefore could not evaluate provider
    migration.
 3. No segment-level comparison despite workload tags.
 4. No explicit evidence class or completeness/unknown semantics.
-5. Distribution/package/CLI identity does not match the repository/product name.
+5. Distribution/package/CLI identity did not match the repository/product name.
 
 ### P2 — commercial / partnership leverage
 

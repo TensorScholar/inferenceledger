@@ -1,5 +1,7 @@
 # Benchmark And Eval Plan
 
+> **Superseded architecture.** Historical gateway-era benchmark plan retained for context. It is not the current product boundary. Routing and cost-optimization examples below are not the current pilot path. Current identity: evidence-driven inference-change assurance. Current pilot path: Freeze → Capture → Ledger → Verify → Decide. See [README](../README.md) and [16 Authoritative Pilot Decision Path](./16_AUTHORITATIVE_PILOT_DECISION_PATH.md).
+
 ## Purpose
 
 The benchmark system is the credibility engine of the project. Without it, routing and cost optimization are just claims.

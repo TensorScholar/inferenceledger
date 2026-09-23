@@ -1,5 +1,7 @@
 # Implementation Roadmap
 
+> **Superseded architecture.** Historical gateway-era roadmap retained for context. It is not the current product boundary and must not be implemented as current scope. Current identity: evidence-driven inference-change assurance. Current pilot path: Freeze → Capture → Ledger → Verify → Decide. See [README](../README.md), [Canonical Project Map](./06_CANONICAL_PROJECT_MAP.md), and [16 Authoritative Pilot Decision Path](./16_AUTHORITATIVE_PILOT_DECISION_PATH.md).
+
 ## Phase 0: Repo Repair And Truth Reset
 
 Goal: make the repository honest and runnable.
