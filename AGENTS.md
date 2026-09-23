@@ -2,7 +2,11 @@
 
 ## Project Direction
 
-This repository should become an honest, reproducible LLM inference gateway and benchmark lab. The core value is not broad platform surface area. The core value is proving real cost, latency, and quality tradeoffs for LLM routing decisions.
+Historical gateway-era direction is withdrawn. InferenceLedger is evidence-driven inference-change assurance. The established repository name for that boundary is bounded inference-change assurance: whether a specific model, provider, or execution-policy change satisfies predeclared quality, reliability, latency, and economic requirements for a defined workload, and whether the evidence and remaining uncertainty can be reconstructed.
+
+The current pilot path is Freeze → Capture → Ledger → Verify → Decide. See `docs/16_AUTHORITATIVE_PILOT_DECISION_PATH.md`. Routing and execution code that remains is reference infrastructure for collecting evidence, not the product boundary.
+
+Task-5 preparation is STARTED. The pilot is NOT FROZEN. Execution is NOT STARTED. External validation is NOT ESTABLISHED. Calls are 0. Authorized spend is $0. External decision-value evidence, customer validation, and commercial validation remain `NOT_STARTED`. Do not treat engineering verification as external, customer, commercial, or production validation.
 
 ## Non-Negotiable Engineering Rules
 

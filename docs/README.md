@@ -1,25 +1,45 @@
 # InferenceLedger Documentation
 
-InferenceLedger is being consolidated around **vendor-neutral inference migration assurance**:
-reproducible economic and SLO evidence for model/provider/execution-policy changes.
+## Current boundary
 
-The existing gateway is reference infrastructure, not the product thesis.
+InferenceLedger is **evidence-driven inference-change assurance**. The established repository name for that boundary is bounded inference-change assurance: whether a specific model, provider, or execution-policy change satisfies predeclared quality, reliability, latency, and economic requirements for a defined workload, and whether the evidence and remaining uncertainty can be reconstructed.
 
-## Canonical documents
+It is not an inference gateway, router, optimization platform, benchmark framework, or billing system. Gateway-era material is retained below as historical context. It is not the current product boundary.
 
-- [00 Strategy Brief](./00_STRATEGY_BRIEF.md): current product boundary, user, commercial trigger, evidence semantics, and engineering order.
-- [05 Market and Product Decision — September 2026](./05_MARKET_AND_PRODUCT_DECISION_2026-09.md): current market challenge, competitor/substitute analysis, selected wedge, and ranked findings.
-- [06 Canonical Project Map](./06_CANONICAL_PROJECT_MAP.md): repository identity, source ownership, legacy/reconciliation state, cleanup classification, and target dependency direction.
+**Current pilot path:** Freeze → Capture → Ledger → Verify → Decide.
 
-## Engineering documents under migration
+The authoritative engineering description of that path is [16 Authoritative Pilot Decision Path](./16_AUTHORITATIVE_PILOT_DECISION_PATH.md). Legacy aggregate benchmark execution is not the pilot path.
 
-These documents contain useful implementation detail from the former gateway-first thesis, but
-must not override the canonical product decision above:
+**Task-5 status**, restated from the repository [README](../README.md). This index does not change it:
 
-- [01 Target Architecture](./01_TARGET_ARCHITECTURE.md): existing gateway/reference-executor architecture; to be revised as economic evidence ownership is implemented.
-- [02 Implementation Roadmap](./02_IMPLEMENTATION_ROADMAP.md): legacy gateway roadmap; superseded where it conflicts with `00`, `05`, or `06`.
-- [03 Benchmark And Eval Plan](./03_BENCHMARK_AND_EVAL_PLAN.md): useful benchmark/eval mechanics; must evolve to migration evidence and segment/SLO semantics.
-- [04 Codex Quality System](./04_CODEX_QUALITY_SYSTEM.md): engineering workflow guidance.
+| Surface | State |
+| --- | --- |
+| Preparation | STARTED |
+| Pilot | NOT FROZEN |
+| Execution | NOT STARTED |
+| External validation | NOT ESTABLISHED |
+| Calls | 0 |
+| Spend | $0 |
+
+External validation is not established. External decision-value evidence, customer validation, and commercial validation remain `NOT_STARTED`. That is not a production-readiness claim.
+
+Current documents for this boundary:
+
+- [README](../README.md)
+- [06 Canonical Project Map](./06_CANONICAL_PROJECT_MAP.md)
+- [16 Authoritative Pilot Decision Path](./16_AUTHORITATIVE_PILOT_DECISION_PATH.md)
+- [Progress Tracker](./PROGRESS_TRACKER.md)
+
+## Historical context
+
+These documents are preserved. They do not override the current boundary above.
+
+- [00 Strategy Brief](./00_STRATEGY_BRIEF.md): September 2026 strategy context, including the earlier phrase “inference migration assurance.”
+- [05 Market and Product Decision — September 2026](./05_MARKET_AND_PRODUCT_DECISION_2026-09.md): retained market decision. “Current repository contradiction” and “Ranked findings” are a historical audit, not the current product identity and not the current Task-5 blocker list.
+- [01 Target Architecture](./01_TARGET_ARCHITECTURE.md): superseded gateway-era architecture. Do not implement from it.
+- [02 Implementation Roadmap](./02_IMPLEMENTATION_ROADMAP.md): superseded gateway-era roadmap.
+- [03 Benchmark And Eval Plan](./03_BENCHMARK_AND_EVAL_PLAN.md): superseded gateway-era benchmark plan.
+- [04 Codex Quality System](./04_CODEX_QUALITY_SYSTEM.md): engineering workflow guidance. It is not a product-identity document.
 
 ## Evidence principle
 
