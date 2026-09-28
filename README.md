@@ -32,6 +32,13 @@ See:
 - [Task-5 External Pilot Acquisition and Qualification Package](./docs/18_TASK5_EXTERNAL_PILOT_ACQUISITION.md)
 - [Task-5 Candidate Intake / Pre-Freeze Template](./docs/19_TASK5_CANDIDATE_INTAKE_TEMPLATE.md)
 - [Progress Tracker](./docs/PROGRESS_TRACKER.md)
+- [Commercial Product Thesis](./docs/21_COMMERCIAL_PRODUCT_THESIS.md)
+
+## Commercialization direction
+
+The first commercial wedge is **LLM model/provider migration assurance**: turn one consequential inference change into a preregistered, evidence-bounded **APPROVE / REJECT / ABSTAIN** engineering decision.
+
+This is a product hypothesis, not commercial validation. See [Commercial Product Thesis](./docs/21_COMMERCIAL_PRODUCT_THESIS.md).
 
 ## Current engineering status
 

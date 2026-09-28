@@ -8,6 +8,10 @@ The current pilot path is Freeze → Capture → Ledger → Verify → Decide. S
 
 Task-5 preparation is STARTED. The pilot is NOT FROZEN. Execution is NOT STARTED. External validation is NOT ESTABLISHED. Calls are 0. Authorized spend is $0. External decision-value evidence, customer validation, and commercial validation remain `NOT_STARTED`. Do not treat engineering verification as external, customer, commercial, or production validation.
 
+## Commercialization Direction
+
+The first commercial wedge is LLM model/provider migration assurance. New product work should strengthen one change-centric workflow: ChangeRequest -> frozen DecisionContract -> evidence -> non-compensatory decision -> reconstructable bundle. Do not duplicate mature gateway, observability, or generic evaluation surfaces. Commercial validation remains NOT_STARTED until a real external team pays for a consequential decision workflow. See `docs/21_COMMERCIAL_PRODUCT_THESIS.md`.
+
 ## Non-Negotiable Engineering Rules
 
 - Do not claim production readiness unless the code has real provider calls, strict CI, observable runtime behavior, and reproducible benchmark evidence.
