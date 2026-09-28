@@ -75,9 +75,10 @@ class WorkloadRef:
                 "sha256",
                 _validated_sha256(self.sha256, "workload sha256"),
             )
-        if self.item_count is not None:
-            if isinstance(self.item_count, bool) or self.item_count < 1:
-                raise ValueError("item_count must be positive when present")
+        if self.item_count is not None and (
+            isinstance(self.item_count, bool) or self.item_count < 1
+        ):
+            raise ValueError("item_count must be positive when present")
 
 
 @dataclass(frozen=True)
