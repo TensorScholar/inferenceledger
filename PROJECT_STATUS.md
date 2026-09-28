@@ -1,6 +1,6 @@
 # Project Status
 
-Status date: 2026-09-19
+Status date: 2026-09-28
 
 ## Current state
 
@@ -14,7 +14,7 @@ Current research question:
 
 > Does explicit inference-specific evidence semantics improve consequential migration decisions versus a strong conventional workflow at acceptable decision coverage, effort, abstention, and delay?
 
-The current code-bearing main anchor before this documentation reconciliation is `3ca56334d5136c58853554e9cbcf078761ba7160`, the merge commit for PR #43. CI #210 passed on that exact SHA.
+The latest `main` HEAD before commercialization work is `156723973661feb4b437f2cd5cf83b15a144c95d`, a documentation-only Task-5 acquisition follow-up. CI run #242 on that exact SHA was cancelled after waiting for the self-hosted runner and therefore is not CI verification. The latest code-bearing engineering-verified anchor remains `3ca56334d5136c58853554e9cbcf078761ba7160`, the merge commit for PR #43; CI #210 passed on that exact SHA.
 
 ## Tasks 1–4
 
@@ -100,7 +100,7 @@ Current CI uses `runs-on: [self-hosted, macOS, ARM64]`, with job name `lint-type
 
 The workflow keeps `contents: read` and checkout `persist-credentials: false`.
 
-Current GitHub metadata still reports `main` as **unprotected**. Therefore issue #33 remains open regardless of successful CI runs.
+Current GitHub metadata still reports `main` as **unprotected**. A live ruleset read for this private repository currently returns a GitHub plan/capability 403, so ruleset enforcement must not be claimed until the account/repository capability changes. Therefore issue #33 remains open regardless of successful CI runs.
 
 Repository CI/dev dependency resolution is frozen for the Python 3.12/macOS ARM64 CI lane by `requirements/ci-py312-macos-arm64.txt`. CI pins `pip==25.0.1`, verifies a dependency-intent digest before installation, installs the project editable under the constraints, runs `pip check`, and verifies the exact installed graph. `pyproject.toml` remains the compatibility/intention surface and provider/local-serving extras remain optional. Issue #32 is **CLOSED / COMPLETED** after exact-head and post-merge acceptance verification.
 

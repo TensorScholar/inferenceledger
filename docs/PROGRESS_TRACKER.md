@@ -2,14 +2,17 @@
 
 > Canonical project-management state. Live GitHub/code/tests are authoritative for current code state; committed immutable experiment artifacts are authoritative for historical experiment facts. This tracker does not convert engineering verification into external/customer/commercial validation.
 
-Status date: 2026-09-19
+Status date: 2026-09-28
 
 ## Current control state
 
 - **Strategic thesis:** `NARROWED — bounded inference-change assurance`
+- **Commercialization track:** `STARTED — model/provider migration assurance as the first commercial wedge`
 - **Current phase:** `Task 5 — Comparative External Decision-Value Pilot`
-- **Latest code-bearing main anchor before this docs-only reconciliation:** `3ca56334d5136c58853554e9cbcf078761ba7160`
-- **Latest code-bearing main CI:** `#210` / run `34755267279` — `SUCCESS`
+- **Current main HEAD before commercialization work:** `156723973661feb4b437f2cd5cf83b15a144c95d`
+- **Current HEAD CI:** `#242` / run `36132182834` — `CANCELLED` after waiting for the self-hosted runner; no CI verification claim
+- **Latest code-bearing engineering-verified anchor:** `3ca56334d5136c58853554e9cbcf078761ba7160`
+- **Latest code-bearing verified CI:** `#210` / run `34755267279` — `SUCCESS`
 - **Current pilot-critical engineering:** Tasks 1–4 `COMPLETE / ENGINEERING_VERIFIED`
 - **Task-5 preparation:** `STARTED`
 - **Concrete pilot instance:** `NOT FROZEN`
@@ -21,8 +24,9 @@ Status date: 2026-09-19
 - **Customer validation:** `NOT_STARTED`
 - **Commercial validation:** `NOT_STARTED`
 - **Superseded Task-5 preparation PR:** `#44` — CLOSED / UNMERGED / SUPERSEDED / historical preparation context only
-- **Main branch governance:** unprotected at the latest verified GitHub metadata
-- **Next critical action:** obtain one real external collaborator case and freeze one legitimate concrete pilot instance before any included execution event.
+- **Main branch governance:** unprotected at the latest live GitHub metadata; repository ruleset access is currently blocked by GitHub plan/capability for this private repository
+- **Next engineering action:** restore CI verification on current `main` with the trusted self-hosted runner.
+- **Next validation/commercial action:** obtain one real consequential migration case, freeze one legitimate external instance, and test willingness-to-pay without weakening the frozen evidence requirements.
 
 Canonical Task-5 preparation now has two explicit surfaces: `docs/18_TASK5_EXTERNAL_PILOT_ACQUISITION.md` for acquisition/qualification and `docs/19_TASK5_CANDIDATE_INTAKE_TEMPLATE.md` for fail-closed external-fact intake. They are preparation artifacts only and do not create an external owner, frozen workload, consent, calibrated evaluator, spend authorization, execution, or validation evidence. PR #44 is **CLOSED / UNMERGED / SUPERSEDED** and remains historical preparation context only; its disposition must not be treated as an executed or frozen pilot.
 
