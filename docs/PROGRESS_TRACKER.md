@@ -7,7 +7,7 @@ Status date: 2026-09-28
 ## Current control state
 
 - **Strategic thesis:** `NARROWED — bounded inference-change assurance`
-- **Commercialization track:** `STARTED — model/provider migration assurance as the first commercial wedge`
+- **Commercialization track:** `STARTED — model/provider migration assurance as the first commercial wedge`\n- **Commercial Phase 1:** product thesis frozen in `docs/21_COMMERCIAL_PRODUCT_THESIS.md`\n- **Commercial Phase 2:** `ChangeRequest v1` implemented on the commercialization branch; CI verification pending\n- **Commercial Phase 3:** `DecisionContract v1` + Change Gate adapter implemented on the commercialization branch; CI verification pending
 - **Current phase:** `Task 5 — Comparative External Decision-Value Pilot`
 - **Current main HEAD before commercialization work:** `156723973661feb4b437f2cd5cf83b15a144c95d`
 - **Current HEAD CI:** `#242` / run `36132182834` — `CANCELLED` after waiting for the self-hosted runner; no CI verification claim

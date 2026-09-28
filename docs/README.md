@@ -29,7 +29,7 @@ Current documents for this boundary:
 - [06 Canonical Project Map](./06_CANONICAL_PROJECT_MAP.md)
 - [16 Authoritative Pilot Decision Path](./16_AUTHORITATIVE_PILOT_DECISION_PATH.md)
 - [Progress Tracker](./PROGRESS_TRACKER.md)
-- [21 Commercial Product Thesis](./21_COMMERCIAL_PRODUCT_THESIS.md): frozen commercialization hypothesis, first wedge, ICP, differentiation boundary, non-goals, and validation target.
+- [21 Commercial Product Thesis](./21_COMMERCIAL_PRODUCT_THESIS.md): frozen commercialization hypothesis, first wedge, ICP, differentiation boundary, non-goals, and validation target.\n- [22 Change Control Contract](./22_CHANGE_CONTROL_CONTRACT.md): versioned ChangeRequest/DecisionContract semantics and the dependency-safe bridge to the existing Change Gate.
 
 ## Historical context
 
