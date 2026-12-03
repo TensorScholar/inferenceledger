@@ -1,5 +1,5 @@
 # InferenceLedger reproducible CI/dev constraints
-# Scope: CPython 3.12 on macOS ARM64 (the self-hosted CI lane).
+# Scope: CPython 3.12 on macOS ARM64 (the GitHub-hosted macos-15 CI lane).
 # Seed resolution: main CI #216 / run 35436272323 on Python 3.12.14.
 # resolver: pip==25.0.1
 # dependency-intent-sha256: 125367991caf007e0b253feef84532a897e76987deb82a94a6607fd987dda101
