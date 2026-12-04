@@ -1,17 +1,18 @@
-# InferenceLedger
+<h1 align="center">inferenceledger</h1>
 
-**Deterministic receipts, contract gates, and billing reconciliation for every inference change — so "it got cheaper and stayed good" becomes a reconstruction, not a claim.**
+<p align="center">
+  <strong>Bounded inference-change assurance with paired evidence, predeclared gates, and billing reconciliation.</strong>
+</p>
 
-[![PyPI version](https://img.shields.io/pypi/v/inferenceledger.svg)](https://pypi.org/project/inferenceledger/)
-[![Python](https://img.shields.io/badge/python-3.11%20%E2%80%93%203.12-blue.svg)](https://pypi.org/project/inferenceledger/)
-[![CI](https://github.com/TensorScholar/inferenceledger/actions/workflows/ci.yml/badge.svg)](https://github.com/TensorScholar/inferenceledger/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
-
----
+<p align="center">
+  <a href="https://pypi.org/project/inferenceledger/"><img alt="PyPI" src="https://img.shields.io/pypi/v/inferenceledger.svg"></a>
+  <a href="https://github.com/TensorScholar/inferenceledger/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/TensorScholar/inferenceledger/ci.yml.svg?branch=main&amp;label=CI"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-64748b"></a>
+</p>
 
 ## Why InferenceLedger?
 
-Three failure modes dominate production LLM migrations. All three are deterministic failures, and all three are invisible in a dashboard that only reports means.
+Three failure modes this project addresses can stay hidden in a dashboard that only reports means.
 
 | Production pain point | What goes wrong today | What InferenceLedger does instead |
 | --- | --- | --- |
@@ -25,19 +26,16 @@ The product boundary is *bounded inference-change assurance*: does a specific mo
 
 ## 60-Second Quickstart
 
-Install from PyPI (Python 3.11–3.12):
+Install from PyPI (Python 3.11–3.12), then run the walkthrough from a repository checkout; the published wheel does not include `examples/`:
 
 ```bash
-pip install inferenceledger
-```
-
-Then run the offline, deterministic walkthrough in [`examples/quickstart.py`](./examples/quickstart.py) — no API key, no network:
-
-```bash
+git clone https://github.com/TensorScholar/inferenceledger.git
+cd inferenceledger
+python -m pip install inferenceledger
 python examples/quickstart.py
 ```
 
-Actual captured output (verified against the published `0.1.0` wheel):
+The example in [`examples/quickstart.py`](./examples/quickstart.py) uses a synthetic 100-item workload, requires no API key, and makes no network calls. Actual captured output (verified against the published `0.1.0` wheel):
 
 ```text
 $ python examples/quickstart.py
@@ -63,13 +61,13 @@ workload sha256: a28e2f7186ea4926...  items: 100
 
 Read the result the way the gate reads it:
 
-- **`mean_cost_delta` FAILS** — the candidate run costs 3× the predeclared margin, so the migration is rejected regardless of every other metric.
-- **`mean_successful_latency_delta` is REVIEW** — the mean is *faster* (−1.2 ms), but the exact upper bound is +5.67 ms because 4 requests each paid a failed attempt first. Uncertainty crossing a predeclared margin is not a pass.
+- **`mean_cost_delta` FAILS** — the candidate costs about 3× the baseline; its positive mean per-request cost delta exceeds the predeclared zero-dollar margin, so the migration is rejected regardless of every other metric.
+- **`mean_successful_latency_delta` is REVIEW** — the mean is *faster* (−1.2 ms), but the seeded 95% BCa upper confidence bound is +5.67 ms because 4 requests each paid a failed attempt first. Uncertainty crossing a predeclared margin is not a pass.
 - **`decision=no_go`** — a single required check failed. Nothing compensates.
 
 ### A real receipt
 
-The CLI smoke path writes one append-only JSON receipt per request. This is an actual captured receipt from a real 401 against the OpenAI-compatible transport — note `estimated_cost_usd: null` and `cost_evidence_complete: false`:
+The CLI smoke path writes one append-only JSON receipt per request. This author-captured receipt from a real 401 against the OpenAI-compatible transport illustrates the tested invariant: `estimated_cost_usd: null` and `cost_evidence_complete: false`. It is not externally validated provider or billing evidence:
 
 ```json
 {
@@ -108,54 +106,23 @@ An unpriced, failed attempt is never recorded as `$0.00`.
 
 ## Architecture
 
-```
-        ┌──────────────────────────────────────────────────────┐
-        │                  WORKLOAD (frozen)                   │
-        │    workload_item_id + SHA-256 hash + segment tags    │
-        └──────────────────────────────────────────────────────┘
-                                    │
-                   └────────────────┬────────────────┘
-                   │                                 │
-    ┌────────────────────────────┐    ┌────────────────────────────┐
-    │        BASELINE RUN        │    │       CANDIDATE RUN        │
-    │ provider + model or policy │    │ provider + model or policy │
-    └────────────────────────────┘    └────────────────────────────┘
-                   └────────────────┬────────────────┘
-                   │                │                │
-        ┌───────────────────────────────────────────────────────┐
-        │                     RECEIPT LEDGER                    │
-        │ RequestTrace · provider attempt chain · cost evidence │
-        │  RouteTrace    · PricingQuote provenance · divergence │
-        │   SQLiteBenchmarkLedger (schema v7, WAL) + JSONL log  │
-        └───────────────────────────────────────────────────────┘
-                                    │
-                ┌───────────────────┴───────────────────┐
-                │                                       │
-┌──────────────────────────────┐        ┌───────────────────────────────┐
-│    BILLING RECONCILIATION    │        │         CONTRACT GATE         │
-│  route estimate vs observed  │        │ predeclared, non-compensatory │
-│  execution cost, coverage,   │        │  margins on cost · failure ·  │
-│ deviation, divergence, retry │        │  latency · accepted outcome · │
-│        amplification         │        │         quality floor         │
-└──────────────────────────────┘        └───────────────────────────────┘
-                └───────────────────┬───────────────────┘
-                │                   │                   │
-                ┌──────────────────────────────────────┐
-                │          MIGRATION DECISION          │
-                │ ship | review | no_go | inconclusive │
-                └──────────────────────────────────────┘
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/TensorScholar/inferenceledger/main/docs/assets/architecture-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/TensorScholar/inferenceledger/main/docs/assets/architecture-light.svg">
+    <img alt="InferenceLedger pilot path: freeze inputs, capture the ledger, pair and reconcile evidence, then record a decision" src="https://raw.githubusercontent.com/TensorScholar/inferenceledger/main/docs/assets/architecture-light.svg" width="820">
+  </picture>
+</p>
 
-  every branch fails closed: unpriced → null, unverified → INCONCLUSIVE
+The selected pilot-authoritative path is `Freeze → Capture → Ledger → Verify → Decide`. Execution and routing adapters collect evidence; they are not the product boundary. Billing reconciliation compares route estimates with observed execution evidence, while the Change Gate evaluates paired execution cost, reliability, latency, and accepted-outcome requirements.
 
-```
-
-Every branch fails closed. If a metric cannot be computed — because coverage is short, because a required floor was never registered, or because the workload hashes differ — the decision degrades to `INCONCLUSIVE`. Silence is never interpreted as success.
+If a required metric cannot be computed — because coverage is short, a required floor was never registered, or workload hashes differ — the decision degrades to `INCONCLUSIVE`. Silence is never interpreted as success.
 
 ---
 
 ## Core capabilities
 
-| Capability | What it guarantees | Entry point |
+| Capability | Implemented behavior | Entry point |
 | --- | --- | --- |
 | Workload-paired comparison | Pairing by immutable `workload_item_id`; strict hash/item-set/tag identity checks before any claim | `compare_paired_runs()` |
 | Seeded BCa bootstrap | Reproducible candidate-minus-baseline mean-difference intervals with explicit zero-variance suppression | `paired_mean_difference_bca()` |
@@ -163,7 +130,7 @@ Every branch fails closed. If a metric cannot be computed — because coverage i
 | Non-compensatory Change Gate | Every required metric independently SHIP/REVIEW/FAIL/INCONCLUSIVE; no cross-metric offset | `evaluate_change_gate()` |
 | Attempt-chain cost evidence | Per-attempt cost origin; retries are new attempts; unknown cost is `null`, never zero | `ProviderAttempt`, `RequestTrace` |
 | Billing reconciliation | Route estimate vs observed execution cost with coverage, deviation, divergence, and retry amplification | `reconcile_run_costs()` |
-| SQLite receipt ledger | Append-only run, trace, route, and usage persistence with tamper-rejection tests | `SQLiteBenchmarkLedger` |
+| SQLite receipt ledger | Schema-v7 run, trace, route, usage, and pricing persistence with replacement semantics and tamper-rejection tests; JSONL smoke/request logs are append-only | `SQLiteBenchmarkLedger` |
 | Fail-closed decision bundle | Decision evidence completeness contract: explicit unavailability is never collapsed into "missing" | `audit_decision_completeness.py` |
 | Reproducible CI | Pinned Python 3.12 / macOS ARM64 dependency lock verified in CI | `check_ci_dependency_lock.py` |
 
@@ -177,7 +144,7 @@ InferenceLedger command-line interface.
 
 positional arguments:
   {smoke}
-    smoke     Run the existing OpenAI-compatible smoke transport.
+    smoke     Run the existing OpenAI-compatible smoke execution path.
 
 options:
   -h, --help  show this help message and exit
@@ -194,29 +161,13 @@ The deterministic workflow scripts (`compare_paired.py`, `decide_change.py`, `au
 
 ---
 
-## The TensorScholar Deterministic Governance Stack
-
-Six packages, one contract: an action, migration, or answer is only trustworthy if its evidence can be reconstructed.
-
-| Package | One line | PyPI |
-| --- | --- | --- |
-| [`inferenceledger`](https://github.com/TensorScholar/inferenceledger) | Bounded inference-change assurance: receipts, contract gates, and billing reconciliation for model/provider/policy changes. | [0.1.0](https://pypi.org/project/inferenceledger/) |
-| [`decisionlock`](https://github.com/TensorScholar/decisionlock) | Provider-neutral action integrity: decision-bound credential ceilings and verifiable execution evidence for MCP tool calls. | [0.2.0rc4](https://pypi.org/project/decisionlock/) |
-| [`permitdiff`](https://github.com/TensorScholar/permitdiff) | CI gate that detects when an AI-agent permission change can grant more power. | [0.1.0rc3](https://pypi.org/project/permitdiff/) |
-| [`proofdiff`](https://github.com/TensorScholar/proofdiff) | Evidence-first behavioural change analysis for evolving AI systems. | [0.1.1](https://pypi.org/project/proofdiff/) |
-| [`claimseal`](https://github.com/TensorScholar/claimseal) | Evidence-governed RFP and security-questionnaire automation. | [0.1.0rc2](https://pypi.org/project/claimseal/) |
-| [`casecommit`](https://github.com/TensorScholar/casecommit) | Approval-gated support resolution with grounded evidence and measurable outcomes. | [0.1.0rc2](https://pypi.org/project/casecommit/) |
-
-```bash
-pip install inferenceledger decisionlock permitdiff proofdiff claimseal casecommit
-```
-
----
+Part of the [TensorScholar](https://github.com/TensorScholar) deterministic governance stack.
 
 ## Development
 
 ```bash
-pip install -e '.[dev]'
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -e '.[dev]'
 make check          # ruff check src tests · mypy src · pytest
 ```
 
@@ -235,7 +186,7 @@ This repository makes no production-readiness claim. Verification levels are sta
 | `COMMERCIALLY_VALIDATED` | Genuine buyer or commercial evidence. |
 | `PRODUCTION_GUARANTEED` | Not claimed by this repository. |
 
-Current status: engineering-verified on the selected pilot path (`Freeze → Capture → Ledger → Verify → Decide`). The first comparative external pilot is **not frozen**, not executed, and its owner, workload, and authorization are external facts this repository cannot supply. Prototype capability ≠ validated behaviour ≠ production guarantee.
+Current status: engineering-verified on the selected pilot path (`Freeze → Capture → Ledger → Verify → Decide`). Task-5 preparation is **STARTED**; the concrete pilot is **NOT FROZEN**, execution is **NOT STARTED**, external validation is **NOT ESTABLISHED**, calls are **0**, and authorized spend is **$0**. External decision-value, customer, and commercial validation remain `NOT_STARTED`. The pilot owner, workload, and authorization are external facts this repository cannot supply. Prototype capability ≠ validated behaviour ≠ production guarantee.
 
 Historical experiment outcomes are immutable: Mission 4 and Mission 5 remain `INCONCLUSIVE`, and Mission 6B-OR remains `EXTERNALLY_EXECUTED / VALIDATED_MISMATCH`. Mission 6B-OR reconciled request-level gateway billing within its own frozen experiment; that result is not direct provider billing-ledger or final-invoice validation.
 
