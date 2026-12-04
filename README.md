@@ -132,4 +132,4 @@ InferenceLedger's boundary is bounded inference-change assurance (`Freeze → Ca
 
 The package is engineering-verified (`make check` on Python 3.12 / macOS ARM64) and makes no production-readiness claim. No external pilot has executed yet (`0` external calls, `$0` authorized spend; external, customer, and commercial validation have not started). Pilot status and historical experiment records live in [`docs/README.md`](./docs/README.md).
 
-Part of the [TensorScholar](https://github.com/TensorScholar) stack. Licensed under [MIT](./LICENSE).
+Licensed under [MIT](./LICENSE).
