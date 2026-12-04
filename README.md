@@ -1,7 +1,7 @@
 <h1 align="center">inferenceledger</h1>
 
 <p align="center">
-  <strong>Bounded inference-change assurance with paired evidence, predeclared gates, and billing reconciliation.</strong>
+  <strong>Paired evidence, attempt-level billing reconciliation, and predeclared release gates for LLM migrations.</strong>
 </p>
 
 <p align="center">
@@ -10,35 +10,46 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-64748b"></a>
 </p>
 
-## Why InferenceLedger?
+You swap a model revision or route traffic to a cheaper provider. Your eval looks green and average latency drops—then the bill triples because silent retries burned tokens and failed calls logged as `$0.00`.
 
-Three failure modes this project addresses can stay hidden in a dashboard that only reports means.
+### Why not dashboard averages or a pytest script?
 
-| Production pain point | What goes wrong today | What InferenceLedger does instead |
-| --- | --- | --- |
-| **Silent LLM contract drift** | A provider ships a new model revision, changes a tokenizer, or starts emitting a different response shape. Your eval suite still passes on the 20 prompts you remember, so the migration ships. | Every workload item is pinned by immutable `workload_item_id` and a SHA-256 workload hash. Baseline and candidate runs are paired by item identity — never by request UUID, list position, or wall-clock order. Identity mismatch is **fail-closed**: no paired claim is emitted at all. |
-| **Unverified usage / billing discrepancies** | Your router estimates a cost from a rate card, the provider bills something else, and a retried or failed call is silently recorded as `$0.00`. The invoice arrives and nobody can reconstruct which request did what. | Cost is carried on the **provider attempt chain**, with explicit provenance (`calculated_from_usage` vs `reported_by_execution_stack`). `estimated_cost_usd` is `null` whenever the executed chain has unknown cost, so an unpriced failure can never masquerade as a free one. `reconcile_run_costs()` pairs route-side estimates against observed execution chains and reports coverage, deviation, and divergence. |
-| **Non-deterministic audit trails** | Two engineers run the same migration twice and get different SHIP/NO-GO answers, because the gate inferred its own thresholds from the data it was asked to judge. | Margins are **predeclared**, required, and non-compensatory: a win on latency can never offset a loss on cost. Uncertainty is seeded, reproducible BCa bootstrap plus exact one-sided binomial bounds. Missing evidence yields `INCONCLUSIVE`, not a silent pass. |
+Observability dashboards and ad-hoc eval scripts usually compare unpaired means and coerce missing pricing to `$0.00`. Two bugs slip straight through: a handful of 120 ms retries can hide behind a faster mean latency, and unpriced failures make a broken candidate look cheap.
 
-The product boundary is *bounded inference-change assurance*: does a specific model, provider, or execution-policy change satisfy predeclared quality, reliability, latency, and economic requirements for a defined workload — and can the evidence and the remaining uncertainty be reconstructed?
+**InferenceLedger** pairs baseline and candidate runs by immutable `workload_item_id`, records every provider retry as a billable attempt (keeping unknown cost `null`, never zero), and checks predeclared, non-compensatory bounds with seeded BCa bootstrap and exact binomial intervals.
 
----
+## Quickstart
 
-## 60-Second Quickstart
+Install from PyPI (Python 3.11–3.12) and see how 4 retried requests push a faster mean past a `+5 ms` latency margin:
 
-Install from PyPI (Python 3.11–3.12), then run the walkthrough from a repository checkout; the published wheel does not include `examples/`:
+```bash
+python -m pip install inferenceledger
+python - <<'PY'
+from inference_engine.benchmarking.statistics import paired_mean_difference_bca
+
+baseline  = [700.0 + (i % 5) * 20 for i in range(100)]
+candidate = [b - 10.0 + (i % 3) * 4 + (120.0 if i in {7, 13, 21, 34} else 0.0) for i, b in enumerate(baseline)]
+
+est = paired_mean_difference_bca(baseline=baseline, candidate=candidate)
+print(f"mean={est.observed_mean_difference:+.2f} ms  95% BCa=[{est.confidence_interval_low:+.2f}, {est.confidence_interval_high:+.2f}] ms")
+PY
+```
+
+```text
+mean=-1.24 ms  95% BCa=[-4.72, +5.32] ms
+```
+
+### Full ledger, reconciliation, and Change Gate walkthrough
+
+The 100-item synthetic walkthrough lives in `examples/quickstart.py` (not packaged in the wheel) and runs offline with no API key:
 
 ```bash
 git clone https://github.com/TensorScholar/inferenceledger.git
 cd inferenceledger
-python -m pip install inferenceledger
 python examples/quickstart.py
 ```
 
-The example in [`examples/quickstart.py`](./examples/quickstart.py) uses a synthetic 100-item workload, requires no API key, and makes no network calls. Actual captured output (verified against the published `0.1.0` wheel):
-
 ```text
-$ python examples/quickstart.py
 === InferenceLedger quickstart (offline, deterministic) ===
 workload sha256: a28e2f7186ea4926...  items: 100
 
@@ -59,52 +70,9 @@ workload sha256: a28e2f7186ea4926...  items: 100
   -> decision=no_go (pass=3 fail=1 review=1 inconclusive=0)
 ```
 
-Read the result the way the gate reads it:
+`mean_cost_delta` fails (~3× baseline cost), `mean_successful_latency_delta` triggers `review` (mean is faster, upper 95% BCa bound crosses `+5 ms`), and `decision=no_go` refuses to let passing checks offset a failed margin.
 
-- **`mean_cost_delta` FAILS** — the candidate costs about 3× the baseline; its positive mean per-request cost delta exceeds the predeclared zero-dollar margin, so the migration is rejected regardless of every other metric.
-- **`mean_successful_latency_delta` is REVIEW** — the mean is *faster* (−1.2 ms), but the seeded 95% BCa upper confidence bound is +5.67 ms because 4 requests each paid a failed attempt first. Uncertainty crossing a predeclared margin is not a pass.
-- **`decision=no_go`** — a single required check failed. Nothing compensates.
-
-### A real receipt
-
-The CLI smoke path writes one append-only JSON receipt per request. This author-captured receipt from a real 401 against the OpenAI-compatible transport illustrates the tested invariant: `estimated_cost_usd: null` and `cost_evidence_complete: false`. It is not externally validated provider or billing evidence:
-
-```json
-{
-  "cache_hit": false,
-  "completion_tokens": 0,
-  "cost_evidence_complete": false,
-  "error_type": "authentication",
-  "estimated_cost_usd": null,
-  "latency_ms": 1537,
-  "model": "gpt-4o-mini",
-  "pricing_table_version": "unpriced",
-  "prompt_tokens": 0,
-  "provider": "openai",
-  "provider_attempts": [
-    {
-      "attempt_index": 1,
-      "calculated_cost_usd": null,
-      "cost_evidence": "unknown",
-      "error_type": "authentication",
-      "latency_ms": 1537,
-      "model": "gpt-4o-mini",
-      "outcome": "failed",
-      "provider": "openai",
-      "status_code": 401
-    }
-  ],
-  "provider_attempt_count": 1,
-  "provider_retry_count": 0,
-  "total_tokens": 0
-}
-```
-
-An unpriced, failed attempt is never recorded as `$0.00`.
-
----
-
-## Architecture
+## How a migration gets judged
 
 <p align="center">
   <picture>
@@ -114,56 +82,43 @@ An unpriced, failed attempt is never recorded as `$0.00`.
   </picture>
 </p>
 
-The selected pilot-authoritative path is `Freeze → Capture → Ledger → Verify → Decide`. Execution and routing adapters collect evidence; they are not the product boundary. Billing reconciliation compares route estimates with observed execution evidence, while the Change Gate evaluates paired execution cost, reliability, latency, and accepted-outcome requirements.
+The workflow runs `Freeze → Capture → Ledger → Verify → Decide` and fails closed on missing evidence (`INCONCLUSIVE`, never a silent pass):
 
-If a required metric cannot be computed — because coverage is short, a required floor was never registered, or workload hashes differ — the decision degrades to `INCONCLUSIVE`. Silence is never interpreted as success.
-
----
-
-## Core capabilities
-
-| Capability | Implemented behavior | Entry point |
+| Primitive | What it enforces | Entry point |
 | --- | --- | --- |
-| Workload-paired comparison | Pairing by immutable `workload_item_id`; strict hash/item-set/tag identity checks before any claim | `compare_paired_runs()` |
-| Seeded BCa bootstrap | Reproducible candidate-minus-baseline mean-difference intervals with explicit zero-variance suppression | `paired_mean_difference_bca()` |
-| Exact binomial bounds | One-sided exact Clopper–Pearson style bounds for failure harm, accepted-outcome harm, and quality floors | `exact_binomial_lower_confidence_bound()`, `exact_binomial_upper_confidence_bound()` |
-| Non-compensatory Change Gate | Every required metric independently SHIP/REVIEW/FAIL/INCONCLUSIVE; no cross-metric offset | `evaluate_change_gate()` |
-| Attempt-chain cost evidence | Per-attempt cost origin; retries are new attempts; unknown cost is `null`, never zero | `ProviderAttempt`, `RequestTrace` |
-| Billing reconciliation | Route estimate vs observed execution cost with coverage, deviation, divergence, and retry amplification | `reconcile_run_costs()` |
-| SQLite receipt ledger | Schema-v7 run, trace, route, usage, and pricing persistence with replacement semantics and tamper-rejection tests; JSONL smoke/request logs are append-only | `SQLiteBenchmarkLedger` |
-| Fail-closed decision bundle | Decision evidence completeness contract: explicit unavailability is never collapsed into "missing" | `audit_decision_completeness.py` |
-| Reproducible CI | Pinned Python 3.12 / macOS ARM64 dependency lock verified in CI | `check_ci_dependency_lock.py` |
+| Workload-paired diff | Pairs by `workload_item_id` inside a SHA-256 workload hash; aborts on hash or tag drift | `compare_paired_runs()` |
+| Uncertainty bounds | Seeded BCa bootstrap for mean deltas; exact Clopper–Pearson bounds for failure and quality floors | `paired_mean_difference_bca()`, `exact_binomial_*_confidence_bound()` |
+| Non-compensatory gate | Evaluates every predeclared margin independently (`ship`, `review`, `no_go`, `inconclusive`) | `evaluate_change_gate()` |
+| Attempt-chain cost | Records retries as separate attempts; unpriced calls persist `estimated_cost_usd: null` | `ProviderAttempt`, `reconcile_run_costs()` |
+| SQLite receipt ledger | Schema-v7 persistence with tamper-rejection tests; JSONL smoke logs are append-only | `SQLiteBenchmarkLedger` |
 
-### CLI reference
+### Why failed calls never look free
 
-```console
-$ inferenceledger --help
-usage: inferenceledger [-h] {smoke} ...
+When an unpriced or failed request hits the OpenAI-compatible smoke path, the JSONL receipt records `null` rather than `$0.00` (author-captured 401):
 
-InferenceLedger command-line interface.
-
-positional arguments:
-  {smoke}
-    smoke     Run the existing OpenAI-compatible smoke execution path.
-
-options:
-  -h, --help  show this help message and exit
+```json
+{
+  "cost_evidence_complete": false,
+  "error_type": "authentication",
+  "estimated_cost_usd": null,
+  "latency_ms": 1537,
+  "model": "gpt-4o-mini",
+  "pricing_table_version": "unpriced",
+  "provider_attempts": [
+    {
+      "attempt_index": 1,
+      "calculated_cost_usd": null,
+      "cost_evidence": "unknown",
+      "outcome": "failed",
+      "status_code": 401
+    }
+  ]
+}
 ```
 
-| Command | Purpose | Key flags |
-| --- | --- | --- |
-| `inferenceledger smoke --prompt "…"` | Execute one OpenAI-compatible request and append its receipt | `--provider` (openai), `--execution-provider`, `--pricing-provider`, `--model` (default `gpt-4o-mini`), `--prompt` (required), `--base-url`, `--timeout-seconds` (30.0), `--max-tokens` (128), `--temperature` (0.0), `--log-path` (`reports/request-ledger.jsonl`) |
-| `inference-smoke --prompt "…"` | Compatibility alias of the same path, retained for the `0.1.x` line | identical |
+## CLI & Development
 
-Exit codes are explicit: `2` when `OPENAI_API_KEY` is absent, `1` on a provider error (with `provider_error=<taxonomy>` printed), `0` on success. The `openai` transport requires the provider extra: `pip install 'inferenceledger[providers]'`.
-
-The deterministic workflow scripts (`compare_paired.py`, `decide_change.py`, `audit_evidence_manifest.py`, `audit_decision_completeness.py`) run from a checkout with `PYTHONPATH=src`; see [`docs/16_AUTHORITATIVE_PILOT_DECISION_PATH.md`](./docs/16_AUTHORITATIVE_PILOT_DECISION_PATH.md).
-
----
-
-Part of the [TensorScholar](https://github.com/TensorScholar) deterministic governance stack.
-
-## Development
+Install the provider extra (`pip install 'inferenceledger[providers]'`) to run one-off smoke captures (`inferenceledger smoke --prompt "…"`, aliased as `inference-smoke`; exits `0` on success, `1` on provider error, `2` when `OPENAI_API_KEY` is unset). Deterministic workflow scripts (`compare_paired.py`, `decide_change.py`, `audit_evidence_manifest.py`, `audit_decision_completeness.py`) run from a checkout with `PYTHONPATH=src`; see [`docs/16_AUTHORITATIVE_PILOT_DECISION_PATH.md`](./docs/16_AUTHORITATIVE_PILOT_DECISION_PATH.md).
 
 ```bash
 python3.12 -m venv .venv
@@ -171,38 +126,10 @@ python3.12 -m venv .venv
 make check          # ruff check src tests · mypy src · pytest
 ```
 
-CI runs the same three gates on Python 3.12 / macOS ARM64 against a pinned, verified dependency lock (`requirements/ci-py312-macos-arm64.txt`).
+## Current Scope
 
-### Evidence boundary
+InferenceLedger's boundary is bounded inference-change assurance (`Freeze → Capture → Ledger → Verify → Decide`); remaining routing and execution code is reference infrastructure for collecting evidence, not a standalone gateway.
 
-This repository makes no production-readiness claim. Verification levels are stated explicitly and are never collapsed into each other:
+The package is engineering-verified (`make check` on Python 3.12 / macOS ARM64) and makes no production-readiness claim. No external pilot has executed yet (`0` external calls, `$0` authorized spend; external, customer, and commercial validation have not started). Pilot status and historical experiment records live in [`docs/README.md`](./docs/README.md).
 
-| Level | Meaning |
-| --- | --- |
-| `ENGINEERING_VERIFIED` | Code, contracts, and tests pass in the stated engineering environment. |
-| `EXTERNALLY_EXECUTED` | A real external system or provider participated; the target claim may still be unsupported. |
-| `EXTERNALLY_VALIDATED` | A predeclared external claim was tested and supported within scope. |
-| `PILOT_VALIDATED` | A real external decision owner/workload plus preregistered comparative use produced decision evidence. |
-| `COMMERCIALLY_VALIDATED` | Genuine buyer or commercial evidence. |
-| `PRODUCTION_GUARANTEED` | Not claimed by this repository. |
-
-Current status: engineering-verified on the selected pilot path (`Freeze → Capture → Ledger → Verify → Decide`). Task-5 preparation is **STARTED**; the concrete pilot is **NOT FROZEN**, execution is **NOT STARTED**, external validation is **NOT ESTABLISHED**, calls are **0**, and authorized spend is **$0**. External decision-value, customer, and commercial validation remain `NOT_STARTED`. The pilot owner, workload, and authorization are external facts this repository cannot supply. Prototype capability ≠ validated behaviour ≠ production guarantee.
-
-Historical experiment outcomes are immutable: Mission 4 and Mission 5 remain `INCONCLUSIVE`, and Mission 6B-OR remains `EXTERNALLY_EXECUTED / VALIDATED_MISMATCH`. Mission 6B-OR reconciled request-level gateway billing within its own frozen experiment; that result is not direct provider billing-ledger or final-invoice validation.
-
-### Repository map
-
-| Path | Contents |
-| --- | --- |
-| `src/inference_engine/benchmarking/` | Change gate, paired comparison, statistics, reconciliation, ledger, pilot contracts |
-| `src/inference_engine/infrastructure/` | OpenAI-compatible backend, retry policy, error taxonomy, JSONL request log |
-| `src/inference_engine/domain/` | Cost pricing, execution attempts, routing, batch and streaming models |
-| `tests/` | 370 passing tests (1 skipped), including tamper-rejection and fail-closed boundary tests |
-| `docs/` | Protocol, strategy, pilot, and reproducibility documentation |
-| `examples/quickstart.py` | The deterministic offline walkthrough shown above |
-
----
-
-## License
-
-MIT — see [LICENSE](./LICENSE).
+Part of the [TensorScholar](https://github.com/TensorScholar) stack. Licensed under [MIT](./LICENSE).
