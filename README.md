@@ -1,11 +1,14 @@
 # inferenceledger
 
-Paired LLM evaluation and attempt-level billing ledger that binds baseline and candidate runs via
-immutable SHA-256 workload IDs and enforces non-compensatory release gates with seeded BCa bootstrap
-and exact Clopper-Pearson bounds. Logs every provider retry attempt in SQLite (schema v7), storing
-unpriced or failed calls as SQL `null` (never `$0.00`) and reconciling billing with exact `Decimal`.
+`inferenceledger` compares baseline and candidate LLM runs on the same SHA-256-pinned workload and blocks rollouts if any required floor regresses, using seeded BCa bootstrap and exact Clopper-Pearson bounds. Every provider retry attempt is logged to SQLite (schema v7), unpriced or failed calls stay SQL `null` instead of `$0.00`, and gateway billing reconciles with exact `Decimal` arithmetic.
 
-Case study: https://muhammad-atashi.pages.dev/work/inferenceledger · Release: `v0.1.0` (MIT · Python 3.11–3.12 · PyPI `inferenceledger`)
+Case study: https://muhammad-atashi.pages.dev/work/inferenceledger | Release: `v0.1.0` (MIT, Python 3.11–3.12, PyPI `inferenceledger`)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/pipeline-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/pipeline-light.svg">
+  <img alt="InferenceLedger pipeline: Freeze, Capture, Ledger, Verify, and Decide with SQLite retry chains, Decimal billing, and BCa/Clopper-Pearson gates" src="assets/pipeline-light.svg" width="880">
+</picture>
 
 ## Verify
 
@@ -15,22 +18,15 @@ make check
 # Offline 100-item synthetic walkthrough: .venv/bin/python examples/quickstart.py
 ```
 
-## Measured & Boundaries
+## What Is Verified
 
-- **Engineering validation (`make check`):** `ruff check src tests` passes, `mypy src` passes with
-  `0` issues across 110 source files, and `pytest` passes `370 passed, 1 skipped` (live provider
-  smoke test skipped offline).
-- **Retained snapshot outcomes:** Retained decision ledger records `2 INCONCLUSIVE`,
-  `1 VALIDATED_MISMATCH`, and `0 APPROVE` (`p50` latency delta `14,226 ms → 9,912 ms`; mean delta
-  `+137.40625 ms`); public verdicts are `APPROVE`, `REJECT`, and `ABSTAIN`.
-- **Accounting invariants:** Missing monetary evidence stays `null` (`cost_evidence_complete: false`)
-  and fails closed (`INCONCLUSIVE`); passing metrics cannot offset a failed predeclared floor.
-- **Not claimed:** Task 5 external pilot has not started (`0` provider calls, `0` customer calls,
-  `$0` authorized spend); external validation, customer validation, and production readiness are not
-  claimed.
-- **Scope limit:** Bounded to `Freeze → Capture → Ledger → Verify → Decide` inference-change
-  assurance; not a generic API gateway, general eval platform, RAG framework, agent orchestrator, or
-  GPU/Kubernetes scheduler.
+- **Local check gate (`make check`):** `ruff check src tests` passes, `mypy src` reports `0` issues across 110 source files, and `pytest` runs `370 passed, 1 skipped` (live provider smoke test skipped offline).
+- **Retained decision ledger:** Records `2 INCONCLUSIVE`, `1 VALIDATED_MISMATCH`, and `0 APPROVE` (`p50` latency delta `14,226 ms → 9,912 ms`; mean delta `+137.40625 ms`). Public verdicts are `APPROVE`, `REJECT`, and `ABSTAIN`.
+- **Fail-closed accounting:** Missing monetary evidence stays `null` (`cost_evidence_complete: false`) and resolves to `INCONCLUSIVE`; gains on one metric cannot offset a failed floor on another.
+
+## Scope
+
+The Task 5 external pilot has not started (`0` provider calls, `0` customer calls, `$0` authorized spend), so external validation, customer validation, and production readiness are not claimed. The tool only covers the `Freeze → Capture → Ledger → Verify → Decide` comparison loop; it is not an API gateway, general eval platform, RAG framework, agent orchestrator, or GPU/Kubernetes scheduler.
 
 ## Layout
 
@@ -42,4 +38,4 @@ scripts/ · examples/                # Deterministic pilot/audit scripts and off
 tests/                              # Unit and integration test suites (370 passed, 1 skipped)
 ```
 
-License: [MIT](LICENSE) · Authoritative path: [docs/16_AUTHORITATIVE_PILOT_DECISION_PATH.md](docs/16_AUTHORITATIVE_PILOT_DECISION_PATH.md)
+License: [MIT](LICENSE) | Authoritative path: [docs/16_AUTHORITATIVE_PILOT_DECISION_PATH.md](docs/16_AUTHORITATIVE_PILOT_DECISION_PATH.md)
