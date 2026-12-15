@@ -125,7 +125,9 @@ def require_committed_clean_experiment_spec(spec_path: Path) -> GitSpecSnapshot:
             "recorded spec commit does not contain the exact experiment specification bytes"
         )
     return GitSpecSnapshot(
-        spec_path=str(resolved),
+        # Recorded repo-relative so provenance artifacts never embed machine-specific
+        # home paths; the exact bytes remain pinned by spec_sha256 and the HEAD blob check.
+        spec_path=relative,
         spec_relative_path=relative,
         spec_sha256=spec_digest,
         spec_commit_sha=spec_commit_sha,

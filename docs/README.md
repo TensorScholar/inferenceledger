@@ -28,14 +28,11 @@ Current documents for this boundary:
 - [README](../README.md)
 - [06 Canonical Project Map](./06_CANONICAL_PROJECT_MAP.md)
 - [16 Authoritative Pilot Decision Path](./16_AUTHORITATIVE_PILOT_DECISION_PATH.md)
-- [Progress Tracker](./PROGRESS_TRACKER.md)
 
 ## Historical context
 
 These documents are preserved. They do not override the current boundary above.
 
-- [00 Strategy Brief](./00_STRATEGY_BRIEF.md): September 2026 strategy context, including the earlier phrase “inference migration assurance.”
-- [05 Market and Product Decision — September 2026](./05_MARKET_AND_PRODUCT_DECISION_2026-09.md): retained market decision. “Current repository contradiction” and “Ranked findings” are a historical audit, not the current product identity and not the current Task-5 blocker list.
 - [01 Target Architecture](./01_TARGET_ARCHITECTURE.md): superseded gateway-era architecture. Do not implement from it.
 - [02 Implementation Roadmap](./02_IMPLEMENTATION_ROADMAP.md): superseded gateway-era roadmap.
 - [03 Benchmark And Eval Plan](./03_BENCHMARK_AND_EVAL_PLAN.md): superseded gateway-era benchmark plan.
@@ -53,8 +50,6 @@ These documents are preserved. They do not override the current boundary above.
 - [15 Pilot Implementation Gap Matrix](./15_PILOT_IMPLEMENTATION_GAP_MATRIX.md): maps the frozen protocol to the minimum Task 3–4 engineering required before execution and explicitly defers non-pilot infrastructure.
 - [16 Authoritative Pilot Decision Path](./16_AUTHORITATIVE_PILOT_DECISION_PATH.md): Task-3 selected execution/import → shared run persistence → paired decision/report path; legacy aggregate comparison remains non-authoritative for the pilot.
 - [17 Pilot Evidence Contract](./17_PILOT_EVIDENCE_CONTRACT.md): Task-4 prospective exact-money, acquisition-semantics, retry/fallback visibility, manifest, evaluator, comparator-parity, study-output, and semantics-ablation contract on the authoritative path.
-- [18 Task-5 External Pilot Acquisition and Qualification Package](./18_TASK5_EXTERNAL_PILOT_ACQUISITION.md): canonical collaborator-facing acquisition, eligibility, qualification, privacy, evidence-parity, and pre-freeze decision boundary for Task 5.
-- [19 Task-5 Candidate Intake / Pre-Freeze Template](./19_TASK5_CANDIDATE_INTAKE_TEMPLATE.md): reusable fail-closed intake for collecting real external facts without fabricating a concrete pilot instance.
 - [20 CI Dependency Reproducibility](./20_CI_DEPENDENCY_REPRODUCIBILITY.md): separates package compatibility intent from the exact Python 3.12/macOS ARM64 CI dependency set and documents lock verification/regeneration.
 
 An unknown or potentially billable execution cost must never be silently represented as zero.

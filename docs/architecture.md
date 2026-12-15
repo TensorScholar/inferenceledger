@@ -14,6 +14,5 @@ Current documents:
 
 - [README](../README.md)
 - [Canonical Project Map](./06_CANONICAL_PROJECT_MAP.md)
-- [Progress Tracker](./PROGRESS_TRACKER.md)
 
 `docs/01_TARGET_ARCHITECTURE.md` is superseded gateway-era architecture. Do not implement from it.

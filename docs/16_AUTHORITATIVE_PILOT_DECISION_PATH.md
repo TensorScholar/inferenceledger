@@ -183,7 +183,7 @@ A real instance must still supply/approve:
 - accounting basis;
 - paid-spend ceiling if paid execution is required.
 
-PR #44 was a draft preparation gate. Its useful preparation semantics are superseded by docs 18/19; it is **CLOSED / UNMERGED / SUPERSEDED** and remains historical preparation context only. Its closure is not an executed pilot or validation result.
+PR #44 was a draft preparation gate. Its useful preparation semantics are intended to be superseded by the Task-5 acquisition and intake documents, which are prepared but not yet committed to the repository; it is **CLOSED / UNMERGED / SUPERSEDED** and remains historical preparation context only. Its closure is not an executed pilot or validation result.
 
 ## Supported claim
 
